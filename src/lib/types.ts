@@ -1,0 +1,33 @@
+export type Song = {
+  id: string;
+  title: string;
+  artist: string | null;
+  key: string | null;
+  capo: number | null;
+  tempo: number | null;
+  tags: string[] | null;
+  content: string;
+  is_public: boolean;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type Setlist = {
+  id: string;
+  name: string;
+  event_date: string | null;
+  notes: string | null;
+  is_public: boolean;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type SetlistSong = {
+  setlist_id: string;
+  song_id: string;
+  position: number;
+  key_override: string | null;
+  songs?: Song;
+};
