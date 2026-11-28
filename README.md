@@ -43,3 +43,25 @@ src/lib/supabase/   browser / server / proxy clients
 src/proxy.ts        session refresh + auth-gated routes
 supabase/migrations schema + RLS
 ```
+
+## Deploy (Cloudflare Workers)
+
+Uses the [OpenNext Cloudflare adapter](https://opennext.js.org/cloudflare). Config lives in `wrangler.jsonc` and `open-next.config.ts`.
+
+**Option A — Workers Builds (git-connected, recommended)**
+
+1. Cloudflare dashboard → Workers & Pages → Create → Import a repository → `DRKM-001/acordes`.
+2. Build command: `npx opennextjs-cloudflare build` · Deploy command: `npx opennextjs-cloudflare deploy`.
+3. Add `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` as **both** build variables and runtime variables.
+4. After the first deploy, add `https://<your-domain>/auth/callback` to Supabase → Authentication → URL Configuration, and set Site URL to `https://<your-domain>`.
+
+**Option B — from your terminal**
+
+```bash
+npx wrangler login
+npx wrangler secret put NEXT_PUBLIC_SUPABASE_URL
+npx wrangler secret put NEXT_PUBLIC_SUPABASE_ANON_KEY
+npm run deploy
+```
+
+`npm run preview` runs the built Worker locally in the Workers runtime.
