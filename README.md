@@ -2,7 +2,7 @@
 
 Acordes — centralized song chord repository for worship sets and community collaboration.
 
-Anyone can browse songs and set lists. Sign in (magic link) to add or edit your own.
+Anyone can browse songs and set lists. Sign in with email and password to add or edit your own.
 
 ## Stack
 
