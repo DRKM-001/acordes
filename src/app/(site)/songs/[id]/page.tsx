@@ -20,13 +20,13 @@ export default async function SongPage({ params }: PageProps<"/songs/[id]">) {
 
   return (
     <Container>
-    <article className="mx-auto max-w-3xl space-y-6">
+    <article className="mx-auto max-w-2xl space-y-4">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight">{song.title}</h1>
-          {song.artist && <p className="text-muted-foreground">{song.artist}</p>}
+          <h1 className="text-2xl font-semibold tracking-tight">{song.title}</h1>
+          {song.artist && <p className="text-sm text-muted-foreground">{song.artist}</p>}
           {!!song.tags?.length && (
-            <div className="mt-2 flex flex-wrap gap-1">
+            <div className="mt-1.5 flex flex-wrap gap-1">
               {song.tags.map((t) => <Badge key={t} variant="outline">{t}</Badge>)}
             </div>
           )}
