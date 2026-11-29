@@ -38,7 +38,7 @@ export function ChordPaper({
   const t = useT();
 
   return (
-    <div className="relative min-h-[75vh] rounded-lg border border-border/60 bg-white shadow-md ring-1 ring-black/5 dark:bg-card dark:ring-white/5">
+    <div className="relative min-h-[75vh] rounded-lg border border-border/50 bg-white shadow-sm dark:bg-card">
       {/* grain */}
       <div
         aria-hidden
@@ -48,7 +48,7 @@ export function ChordPaper({
 
       {/* header on the sheet */}
       <div className="relative px-10 pt-10 sm:px-14">
-        <div className="min-h-7 text-2xl font-semibold tracking-tight text-foreground">
+        <div className="min-h-7 text-xl font-semibold tracking-tight text-foreground">
           {title || <span className="text-muted-foreground/40">{t("editor.untitled")}</span>}
         </div>
         <div className="mt-1 flex flex-wrap gap-x-4 text-sm text-muted-foreground">
@@ -65,14 +65,14 @@ export function ChordPaper({
         placeholder={placeholder}
         spellCheck={false}
         className={[
-          "relative block min-h-[60vh] w-full resize-y bg-transparent px-10 py-8 font-mono text-[15px] leading-7 text-foreground outline-none sm:px-14",
+          "relative block min-h-[60vh] w-full resize-y bg-transparent px-10 py-8 font-mono text-[13px] leading-6 text-foreground outline-none sm:px-14",
           "placeholder:text-muted-foreground/40",
           mode === "preview" ? "hidden" : "",
         ].join(" ")}
       />
 
       {mode === "preview" && (
-        <div className="relative px-10 py-8 font-mono text-[15px] leading-7 text-lyric sm:px-14">
+        <div className="relative px-10 py-8 font-mono text-[13px] leading-6 text-lyric sm:px-14">
           {value.trim() === "" ? (
             <p className="text-muted-foreground/50">{t("editor.nothing")}</p>
           ) : (

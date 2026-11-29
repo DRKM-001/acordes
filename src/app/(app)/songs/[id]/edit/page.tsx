@@ -29,7 +29,7 @@ export default async function EditSongPage({ params, searchParams }: PageProps<"
       heading={t("editor.editTitle")}
       submitLabel={t("editor.save")}
       footer={
-        <Button variant="ghost" size="sm" className="w-full text-destructive" formAction={remove}>
+        <Button variant="ghost" size="sm" className="w-full text-muted-foreground hover:text-destructive" formAction={remove}>
           {t("editor.delete")}
         </Button>
       }
