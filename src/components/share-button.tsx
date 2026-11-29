@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Share2 } from "lucide-react";
+import { Check, Copy } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/lib/i18n/client";
 import { cn } from "@/lib/utils";
@@ -50,7 +50,7 @@ export function ShareButton({
     }
   }
 
-  const Icon = done ? Check : Share2;
+  const Icon = done ? Check : Copy;
   return (
     <Button
       type="button"
