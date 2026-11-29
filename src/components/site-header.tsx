@@ -1,12 +1,11 @@
 import Link from "next/link";
-import { Music2, LogIn } from "lucide-react";
+import { Music2, LogIn, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { UserMenu } from "@/components/user-menu";
 import { getViewer } from "@/lib/profile";
 import { signOut } from "@/app/auth/actions";
 import { getT } from "@/lib/i18n/server";
-import { LanguageSwitch } from "@/components/language-switch";
+import { PrefsMenu } from "@/components/prefs-menu";
 
 export async function SiteHeader() {
   const viewer = await getViewer();
@@ -23,15 +22,21 @@ export async function SiteHeader() {
           <Button variant="ghost" size="sm" nativeButton={false} render={<Link href="/" />}>{t("nav.songs")}</Button>
           <Button variant="ghost" size="sm" nativeButton={false} render={<Link href="/setlists" />}>{t("nav.setlists")}</Button>
         </nav>
-        <div className="ml-auto flex items-center gap-2">
-          <LanguageSwitch />
-          <ThemeToggle />
+        <div className="ml-auto flex items-center gap-1.5">
           {viewer ? (
-            <UserMenu viewer={viewer} signOut={signOut} />
+            <>
+              <Button variant="outline" size="sm" className="h-8 gap-1 px-2.5" nativeButton={false} render={<Link href="/songs/new" />}>
+                <Plus className="size-4" /> {t("nav.add")}
+              </Button>
+              <UserMenu viewer={viewer} signOut={signOut} />
+            </>
           ) : (
-            <Button variant="outline" size="sm" nativeButton={false} render={<Link href="/login" />}>
-              <LogIn className="size-4" /> {t("nav.signIn")}
-            </Button>
+            <>
+              <PrefsMenu />
+              <Button variant="outline" size="sm" nativeButton={false} render={<Link href="/login" />}>
+                <LogIn className="size-4" /> {t("nav.signIn")}
+              </Button>
+            </>
           )}
         </div>
       </div>

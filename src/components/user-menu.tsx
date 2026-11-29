@@ -1,7 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { Library, ListChecks, Plus, ListPlus, LogOut, Settings, ChevronsUpDownIcon } from "lucide-react";
+import { useEffect, useState, useSyncExternalStore } from "react";
+import {
+  Library,
+  ListChecks,
+  Plus,
+  ListPlus,
+  LogOut,
+  Settings,
+  ChevronsUpDownIcon,
+  X,
+} from "lucide-react";
+import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,24 +26,45 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { initials, type Viewer } from "@/lib/viewer";
 import { useT } from "@/lib/i18n/client";
+import { PrefsRows } from "@/components/prefs-rows";
 
-export function UserAvatar({ viewer, className }: { viewer: Viewer; className?: string }) {
+export function UserAvatar({
+  viewer,
+  className,
+}: {
+  viewer: Viewer;
+  className?: string;
+}) {
   return (
     <Avatar className={className}>
-      {viewer.avatarUrl && <AvatarImage src={viewer.avatarUrl} alt={viewer.name} />}
-      <AvatarFallback className="text-xs">{initials(viewer.name)}</AvatarFallback>
+      {viewer.avatarUrl && (
+        <AvatarImage src={viewer.avatarUrl} alt={viewer.name} />
+      )}
+      <AvatarFallback className="text-xs">
+        {initials(viewer.name)}
+      </AvatarFallback>
     </Avatar>
   );
 }
 
-function MenuItems({ viewer, signOut }: { viewer: Viewer; signOut: () => Promise<void> }) {
+function MenuItems({
+  viewer,
+  signOut,
+}: {
+  viewer: Viewer;
+  signOut: () => Promise<void>;
+}) {
   const t = useT();
   return (
     <>
       <DropdownMenuGroup>
         <DropdownMenuLabel className="font-normal">
           <div className="truncate text-sm font-medium">{viewer.name}</div>
-          {viewer.email && <div className="truncate text-xs text-muted-foreground">{viewer.email}</div>}
+          {viewer.email && (
+            <div className="truncate text-xs text-muted-foreground">
+              {viewer.email}
+            </div>
+          )}
         </DropdownMenuLabel>
       </DropdownMenuGroup>
       <DropdownMenuSeparator />
@@ -54,6 +86,8 @@ function MenuItems({ viewer, signOut }: { viewer: Viewer; signOut: () => Promise
         </DropdownMenuItem>
       </DropdownMenuGroup>
       <DropdownMenuSeparator />
+      <PrefsRows />
+      <DropdownMenuSeparator />
       <DropdownMenuGroup>
         <DropdownMenuItem render={<Link href="/manage/settings" />}>
           <Settings className="size-4" /> {t("manager.settings")}
@@ -69,13 +103,163 @@ function MenuItems({ viewer, signOut }: { viewer: Viewer; signOut: () => Promise
   );
 }
 
-/** Compact avatar button for the public site header. */
-export function UserMenu({ viewer, signOut }: { viewer: Viewer; signOut: () => Promise<void> }) {
+const MQ = "(max-width: 639px)";
+const subscribeMQ = (cb: () => void) => {
+  const m = window.matchMedia(MQ);
+  m.addEventListener("change", cb);
+  return () => m.removeEventListener("change", cb);
+};
+function useIsMobile() {
+  return useSyncExternalStore(
+    subscribeMQ,
+    () => window.matchMedia(MQ).matches,
+    () => false,
+  );
+}
+
+/** Right-side slide-out drawer used on phones instead of the dropdown. */
+function UserDrawer({
+  viewer,
+  signOut,
+}: {
+  viewer: Viewer;
+  signOut: () => Promise<void>;
+}) {
   const t = useT();
+  const [open, setOpen] = useState(false);
+  const close = () => setOpen(false);
+  // Keep the page from scrolling behind the drawer.
+  useEffect(() => {
+    if (!open) return;
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = prev;
+    };
+  }, [open]);
+
+  const row =
+    "flex h-12 items-center gap-3 px-4 text-[15px] active:bg-muted/60";
+
+  return (
+    <>
+      <Button
+        variant="ghost"
+        size="icon"
+        className="rounded-full"
+        aria-label={t("manager.account")}
+        onClick={() => setOpen(true)}
+      >
+        <UserAvatar viewer={viewer} className="size-7" />
+      </Button>
+      {open && (
+        <>
+          <button
+            type="button"
+            aria-label={t("filter.close")}
+            onClick={() => setOpen(false)}
+            className="fixed inset-0 z-40 bg-black/40 backdrop-blur-[2px]"
+          />
+          <aside
+            role="dialog"
+            aria-modal="true"
+            className={cn(
+              "fixed inset-y-0 right-0 z-50 flex w-[82vw] max-w-xs flex-col border-l bg-background shadow-2xl",
+              "animate-drawer-in",
+            )}
+            style={{
+              paddingTop: "env(safe-area-inset-top)",
+              paddingBottom: "env(safe-area-inset-bottom)",
+            }}
+          >
+            <div className="flex items-center gap-3 px-4 py-4">
+              <UserAvatar viewer={viewer} className="size-10" />
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-sm font-medium">
+                  {viewer.name}
+                </div>
+                {viewer.email && (
+                  <div className="truncate text-xs text-muted-foreground">
+                    {viewer.email}
+                  </div>
+                )}
+              </div>
+              <button
+                type="button"
+                onClick={() => setOpen(false)}
+                aria-label={t("filter.close")}
+                className="-mr-1 p-1 text-muted-foreground"
+              >
+                <X className="size-5" />
+              </button>
+            </div>
+            <nav className="flex-1 overflow-y-auto py-1">
+              <Link href="/manage" className={row} onClick={close}>
+                <Library className="size-5 text-muted-foreground" />{" "}
+                {t("manager.mySongs")}
+              </Link>
+              <Link href="/manage/setlists" className={row} onClick={close}>
+                <ListChecks className="size-5 text-muted-foreground" />{" "}
+                {t("manager.mySetlists")}
+              </Link>
+              <div className="my-1 border-t" />
+              <Link href="/songs/new" className={row} onClick={close}>
+                <Plus className="size-5 text-muted-foreground" />{" "}
+                {t("manager.addSong")}
+              </Link>
+              <Link href="/setlists/new" className={row} onClick={close}>
+                <ListPlus className="size-5 text-muted-foreground" />{" "}
+                {t("manager.newSetlist")}
+              </Link>
+              <div className="my-1 border-t" />
+              <div className="px-2 py-1 [&_.text-sm]:text-[15px] [&>div>div]:h-12 [&>div>div]:px-2">
+                <PrefsRows />
+              </div>
+              <div className="my-1 border-t" />
+              <Link href="/manage/settings" className={row} onClick={close}>
+                <Settings className="size-5 text-muted-foreground" />{" "}
+                {t("manager.settings")}
+              </Link>
+            </nav>
+            <div className="border-t">
+              <button
+                type="button"
+                onClick={() => void signOut()}
+                className={cn(row, "w-full")}
+              >
+                <LogOut className="size-5 text-muted-foreground" />{" "}
+                {t("manager.signOut")}
+              </button>
+            </div>
+          </aside>
+        </>
+      )}
+    </>
+  );
+}
+
+/** Compact avatar button for the public site header. */
+export function UserMenu({
+  viewer,
+  signOut,
+}: {
+  viewer: Viewer;
+  signOut: () => Promise<void>;
+}) {
+  const t = useT();
+  const mobile = useIsMobile();
+  if (mobile) return <UserDrawer viewer={viewer} signOut={signOut} />;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        render={<Button variant="ghost" size="icon" className="rounded-full" aria-label={t("manager.account")} />}
+        render={
+          <Button
+            variant="ghost"
+            size="icon"
+            className="rounded-full"
+            aria-label={t("manager.account")}
+          />
+        }
       >
         <UserAvatar viewer={viewer} className="size-7" />
       </DropdownMenuTrigger>
@@ -104,11 +288,20 @@ export function UserMenuWide({
         <UserAvatar viewer={viewer} className="size-8 rounded-lg" />
         <div className="grid flex-1 text-left text-sm leading-tight">
           <span className="truncate font-medium">{viewer.name}</span>
-          {viewer.email && <span className="truncate text-xs text-muted-foreground">{viewer.email}</span>}
+          {viewer.email && (
+            <span className="truncate text-xs text-muted-foreground">
+              {viewer.email}
+            </span>
+          )}
         </div>
         <ChevronsUpDownIcon className="ml-auto size-4" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-(--anchor-width) min-w-56 rounded-lg" side={side} align="end" sideOffset={4}>
+      <DropdownMenuContent
+        className="w-(--anchor-width) min-w-56 rounded-lg"
+        side={side}
+        align="end"
+        sideOffset={4}
+      >
         <MenuItems viewer={viewer} signOut={signOut} />
       </DropdownMenuContent>
     </DropdownMenu>

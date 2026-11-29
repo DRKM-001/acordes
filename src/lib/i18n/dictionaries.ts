@@ -8,6 +8,9 @@ const en = {
   "nav.setlists": "Set lists",
   "nav.signIn": "Sign in",
   "nav.manage": "Manage",
+  "nav.add": "Add",
+  "prefs.title": "Preferences",
+  "prefs.dark": "Dark mode",
   "lang.english": "English",
   "lang.spanish": "Español",
   "lang.label": "Language",
@@ -31,6 +34,8 @@ const en = {
   "filter.withCapo": "With capo",
   "filter.tags": "Tags",
   "filter.artist": "Artist",
+  "filter.done": "Done",
+  "filter.close": "Close filters",
   "common.capo": "capo",
 
   // song page
@@ -189,6 +194,9 @@ const es: Dict = {
   "nav.setlists": "Listas",
   "nav.signIn": "Iniciar sesión",
   "nav.manage": "Administrar",
+  "nav.add": "Agregar",
+  "prefs.title": "Preferencias",
+  "prefs.dark": "Modo oscuro",
   "lang.english": "English",
   "lang.spanish": "Español",
   "lang.label": "Idioma",
@@ -211,6 +219,8 @@ const es: Dict = {
   "filter.withCapo": "Con capo",
   "filter.tags": "Etiquetas",
   "filter.artist": "Artista",
+  "filter.done": "Listo",
+  "filter.close": "Cerrar filtros",
   "common.capo": "capo",
 
   "song.key": "Tono",

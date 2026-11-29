@@ -15,23 +15,33 @@ const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 export default async function HomePage({ searchParams }: PageProps<"/">) {
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q.trim() : "";
-  const letter = typeof sp.l === "string" && /^[A-Z]$/i.test(sp.l) ? sp.l.toUpperCase() : "";
+  const letter =
+    typeof sp.l === "string" && /^[A-Z]$/i.test(sp.l) ? sp.l.toUpperCase() : "";
 
   const key = typeof sp.k === "string" ? sp.k : "";
-  const tags = (Array.isArray(sp.tag) ? sp.tag : sp.tag ? [sp.tag] : []).map((x) => x.toLowerCase());
+  const tags = (Array.isArray(sp.tag) ? sp.tag : sp.tag ? [sp.tag] : []).map(
+    (x) => x.toLowerCase(),
+  );
   const artist = typeof sp.a === "string" ? sp.a : "";
   const capo = sp.capo === "1";
   const mine = sp.mine === "1";
 
   const { t } = await getT();
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
   const { data: all } = await supabase
     .from("songs")
     .select("id, title, artist, key, capo, tags, created_by")
     .order("title", { ascending: true })
     .limit(1000)
-    .returns<Pick<Song, "id" | "title" | "artist" | "key" | "capo" | "tags" | "created_by">[]>();
+    .returns<
+      Pick<
+        Song,
+        "id" | "title" | "artist" | "key" | "capo" | "tags" | "created_by"
+      >[]
+    >();
 
   const rows = all ?? [];
   const norm = (x: string) => x.toLowerCase();
@@ -40,14 +50,18 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
     if (letter && !s.title.toUpperCase().startsWith(letter)) return false;
     if (q) {
       const n = norm(q);
-      const hit = norm(s.title).includes(n) || (s.artist && norm(s.artist).includes(n)) || (s.tags ?? []).some((x) => norm(x).includes(n));
+      const hit =
+        norm(s.title).includes(n) ||
+        (s.artist && norm(s.artist).includes(n)) ||
+        (s.tags ?? []).some((x) => norm(x).includes(n));
       if (!hit) return false;
     }
     return true;
   });
   const songs = base.filter((s) => {
     if (key && s.key !== key) return false;
-    if (tags.length && !tags.every((x) => (s.tags ?? []).map(norm).includes(x))) return false;
+    if (tags.length && !tags.every((x) => (s.tags ?? []).map(norm).includes(x)))
+      return false;
     if (artist && (s.artist ?? "") !== artist) return false;
     if (capo && !s.capo) return false;
     if (mine && s.created_by !== user?.id) return false;
@@ -56,14 +70,42 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
 
   const facet = (pick: (s: (typeof rows)[number]) => string[]): Facet[] => {
     const m = new Map<string, number>();
-    for (const s of base) for (const v of pick(s)) if (v) m.set(v, (m.get(v) ?? 0) + 1);
+    for (const s of base)
+      for (const v of pick(s)) if (v) m.set(v, (m.get(v) ?? 0) + 1);
     return [...m].map(([value, count]) => ({ value, count }));
   };
-  const KEY_ORDER = ["C","C#","Db","D","D#","Eb","E","F","F#","Gb","G","G#","Ab","A","A#","Bb","B"];
-  const keyRank = (k: string) => { const i = KEY_ORDER.indexOf(k.replace(/m$/, "")); return (i < 0 ? 99 : i) * 2 + (k.endsWith("m") ? 1 : 0); };
-  const keys = facet((s) => [s.key ?? ""]).sort((a, b) => keyRank(a.value) - keyRank(b.value));
-  const tagFacets = facet((s) => (s.tags ?? []).map(norm)).sort((a, b) => b.count - a.count || a.value.localeCompare(b.value));
-  const artists = facet((s) => [s.artist ?? ""]).sort((a, b) => a.value.localeCompare(b.value));
+  const KEY_ORDER = [
+    "C",
+    "C#",
+    "Db",
+    "D",
+    "D#",
+    "Eb",
+    "E",
+    "F",
+    "F#",
+    "Gb",
+    "G",
+    "G#",
+    "Ab",
+    "A",
+    "A#",
+    "Bb",
+    "B",
+  ];
+  const keyRank = (k: string) => {
+    const i = KEY_ORDER.indexOf(k.replace(/m$/, ""));
+    return (i < 0 ? 99 : i) * 2 + (k.endsWith("m") ? 1 : 0);
+  };
+  const keys = facet((s) => [s.key ?? ""]).sort(
+    (a, b) => keyRank(a.value) - keyRank(b.value),
+  );
+  const tagFacets = facet((s) => (s.tags ?? []).map(norm)).sort(
+    (a, b) => b.count - a.count || a.value.localeCompare(b.value),
+  );
+  const artists = facet((s) => [s.artist ?? ""]).sort((a, b) =>
+    a.value.localeCompare(b.value),
+  );
   const filtered = !!(key || tags.length || artist || capo || mine);
 
   const keep = new URLSearchParams();
@@ -83,46 +125,12 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
   return (
     <Container className="max-w-4xl">
       <div className="space-y-5">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight">{t("home.title")}</h1>
-            <p className="text-sm text-muted-foreground">{t("home.subtitle")}</p>
-          </div>
-          <form className="relative w-full sm:w-64">
-            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input name="q" defaultValue={q} placeholder={t("home.search")} className="h-8 pl-8 text-sm" />
-            {key && <input type="hidden" name="k" value={key} />}
-            {tags.map((x) => <input key={x} type="hidden" name="tag" value={x} />)}
-            {artist && <input type="hidden" name="a" value={artist} />}
-            {capo && <input type="hidden" name="capo" value="1" />}
-            {mine && <input type="hidden" name="mine" value="1" />}
-          </form>
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">
+            {t("home.title")}
+          </h1>
+          <p className="text-sm text-muted-foreground">{t("home.subtitle")}</p>
         </div>
-
-        {/* A–Z chooser */}
-        <nav aria-label={t("home.filterByLetter")} className="flex flex-wrap gap-0.5 font-mono text-xs">
-          <Link
-            href={href("")}
-            className={cn(
-              "rounded px-1.5 py-0.5 hover:bg-muted hover:text-foreground",
-              !letter && !q ? "bg-foreground text-background hover:bg-foreground hover:text-background" : "text-muted-foreground"
-            )}
-          >
-            {t("home.all")}
-          </Link>
-          {LETTERS.map((l) => (
-            <Link
-              key={l}
-              href={href(l)}
-              className={cn(
-                "w-6 rounded py-0.5 text-center hover:bg-muted hover:text-foreground",
-                letter === l ? "bg-foreground text-background hover:bg-foreground hover:text-background" : "text-muted-foreground"
-              )}
-            >
-              {l}
-            </Link>
-          ))}
-        </nav>
 
         <Suspense>
           <SongFilter
@@ -133,14 +141,69 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
             signedIn={!!user}
             total={base.length}
             shown={songs.length}
-          />
+          >
+            <form className="relative w-full">
+              <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                name="q"
+                defaultValue={q}
+                placeholder={t("home.search")}
+                className="h-8 pl-8 text-sm"
+              />
+              {key && <input type="hidden" name="k" value={key} />}
+              {tags.map((x) => (
+                <input key={x} type="hidden" name="tag" value={x} />
+              ))}
+              {artist && <input type="hidden" name="a" value={artist} />}
+              {capo && <input type="hidden" name="capo" value="1" />}
+              {mine && <input type="hidden" name="mine" value="1" />}
+            </form>
+          </SongFilter>
         </Suspense>
+
+        {/* A–Z chooser */}
+        <nav
+          aria-label={t("home.filterByLetter")}
+          className="flex flex-wrap gap-0.5 font-mono text-xs"
+        >
+          <Link
+            href={href("")}
+            className={cn(
+              "rounded px-1.5 py-0.5 hover:bg-muted hover:text-foreground",
+              !letter && !q
+                ? "bg-foreground text-background hover:bg-foreground hover:text-background"
+                : "text-muted-foreground",
+            )}
+          >
+            {t("home.all")}
+          </Link>
+          {LETTERS.map((l) => (
+            <Link
+              key={l}
+              href={href(l)}
+              className={cn(
+                "w-6 rounded py-0.5 text-center hover:bg-muted hover:text-foreground",
+                letter === l
+                  ? "bg-foreground text-background hover:bg-foreground hover:text-background"
+                  : "text-muted-foreground",
+              )}
+            >
+              {l}
+            </Link>
+          ))}
+        </nav>
 
         {!songs?.length ? (
           <div className="rounded-lg border border-dashed p-10 text-center font-mono text-xs text-muted-foreground">
             {q || letter || filtered ? t("home.noMatch") : t("home.none")}{" "}
             {!q && !letter && !filtered && (
-              <Button variant="link" size="xs" className="px-1" nativeButton={false} render={<Link href="/songs/new" />}>
+              <Button
+                variant="link"
+                size="xs"
+                className="px-1"
+                nativeButton={false}
+                render={<Link href="/songs/new" />}
+              >
                 {t("home.addFirst")}
               </Button>
             )}
@@ -153,14 +216,27 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
                   href={`/songs/${s.id}`}
                   className="flex items-baseline gap-3 px-2 py-1.5 transition-colors hover:bg-muted/50"
                 >
-                  <span className="w-6 shrink-0 text-right text-muted-foreground/60 tabular-nums">{i + 1}</span>
+                  <span className="w-6 shrink-0 text-right text-muted-foreground/60 tabular-nums">
+                    {i + 1}
+                  </span>
                   <span className="min-w-0 flex-1 truncate">
                     <span className="text-foreground">{s.title}</span>
-                    {s.artist && <span className="text-muted-foreground"> — {s.artist}</span>}
+                    {s.artist && (
+                      <span className="text-muted-foreground">
+                        {" "}
+                        — {s.artist}
+                      </span>
+                    )}
                   </span>
                   <span className="flex shrink-0 items-center gap-3 text-xs text-muted-foreground">
-                    {!!s.capo && <span>{t("common.capo")} {s.capo}</span>}
-                    <span className="w-6 text-right font-bold text-chord">{s.key ?? ""}</span>
+                    {!!s.capo && (
+                      <span>
+                        {t("common.capo")} {s.capo}
+                      </span>
+                    )}
+                    <span className="w-6 text-right font-bold text-chord">
+                      {s.key ?? ""}
+                    </span>
                   </span>
                 </Link>
               </li>
