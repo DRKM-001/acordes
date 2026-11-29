@@ -23,8 +23,12 @@ export async function SiteHeader() {
         </Link>
         <nav className="flex items-center gap-0.5 text-sm sm:gap-1">
           <Button variant="ghost" size="sm" nativeButton={false} render={<Link href="/" />}>{t("nav.songs")}</Button>
-          <Button variant="ghost" size="sm" nativeButton={false} render={<Link href="/setlists" />}>{t("nav.setlists")}</Button>
-          <Button variant="ghost" size="sm" nativeButton={false} render={<Link href="/events" />}>{t("nav.events")}</Button>
+          {viewer && (
+            <>
+              <Button variant="ghost" size="sm" nativeButton={false} render={<Link href="/setlists" />}>{t("nav.setlists")}</Button>
+              <Button variant="ghost" size="sm" nativeButton={false} render={<Link href="/events" />}>{t("nav.events")}</Button>
+            </>
+          )}
         </nav>
         <div className="ml-auto flex items-center gap-1.5">
           {viewer ? (
