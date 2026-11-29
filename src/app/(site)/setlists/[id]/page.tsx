@@ -63,8 +63,9 @@ export async function generateMetadata({
       title: setlist.name,
       description,
       url: `/setlists/${id}`,
+      images: [{ url: "/og.png", width: 1200, height: 630 }],
     },
-    twitter: { card: "summary_large_image", title: setlist.name, description },
+    twitter: { card: "summary_large_image", title: setlist.name, description, images: ["/og.png"] },
   };
 }
 

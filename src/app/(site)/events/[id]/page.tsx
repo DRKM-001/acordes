@@ -73,7 +73,9 @@ export async function generateMetadata({
       title: e.name,
       description,
       url: `/events/${id}`,
+      images: [{ url: "/og.png", width: 1200, height: 630 }],
     },
+    twitter: { card: "summary_large_image", title: e.name, description, images: ["/og.png"] },
   };
 }
 

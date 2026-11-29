@@ -15,8 +15,8 @@ export async function generateMetadata({ params }: PageProps<"/songs/[id]">): Pr
   return {
     title: song.title,
     description,
-    openGraph: { type: "music.song", title: song.title, description, url: `/songs/${id}` },
-    twitter: { card: "summary_large_image", title: song.title, description },
+    openGraph: { type: "music.song", title: song.title, description, url: `/songs/${id}`, images: [{ url: "/og.png", width: 1200, height: 630 }] },
+    twitter: { card: "summary_large_image", title: song.title, description, images: ["/og.png"] },
   };
 }
 
