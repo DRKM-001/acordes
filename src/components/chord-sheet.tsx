@@ -1,19 +1,28 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { parseContent, transposeKey } from "@/lib/chords";
-import { Minus, Plus, RotateCcw } from "lucide-react";
+import { Minus, Pencil, Plus, RotateCcw } from "lucide-react";
 
 export function ChordSheet({
+  title,
+  artist,
+  tags,
   content,
   songKey,
   capo,
+  editHref,
 }: {
+  title: string;
+  artist: string | null;
+  tags: string[] | null;
   content: string;
   songKey: string | null;
   capo: number | null;
+  editHref?: string | null;
 }) {
   const [semitones, setSemitones] = useState(0);
   const preferFlats = /b$|^F$|^Bb|^Eb|^Ab|^Db/.test(songKey ?? "");
@@ -21,24 +30,46 @@ export function ChordSheet({
   const shownKey = transposeKey(songKey, semitones);
 
   return (
-    <div className="space-y-3">
-      <div className="flex items-center justify-end gap-1.5 text-sm text-muted-foreground">
-        {!!capo && <span className="mr-2">Capo <strong className="text-foreground">{capo}</strong></span>}
-        <span>Key</span>
-        <Button variant="ghost" size="icon-xs" onClick={() => setSemitones((s) => s - 1)} aria-label="Transpose down">
-          <Minus className="size-3" />
-        </Button>
-        <Badge variant={semitones ? "default" : "secondary"} className="min-w-8 justify-center font-mono">
-          {shownKey ?? (semitones > 0 ? `+${semitones}` : semitones)}
-        </Badge>
-        <Button variant="ghost" size="icon-xs" onClick={() => setSemitones((s) => s + 1)} aria-label="Transpose up">
-          <Plus className="size-3" />
-        </Button>
-        {semitones !== 0 && (
-          <Button variant="ghost" size="icon-xs" onClick={() => setSemitones(0)} aria-label="Reset key">
-            <RotateCcw className="size-3" />
+    <div className="space-y-4">
+      {/* Header: title + meta on the left, transpose + edit on the right */}
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+          {artist && <p className="text-sm text-muted-foreground">{artist}</p>}
+          {!!tags?.length && (
+            <div className="mt-1 flex flex-wrap gap-x-3 text-xs text-muted-foreground/80">
+              {tags.map((t) => (
+                <Link key={t} href={`/?q=${encodeURIComponent(t)}`} className="hover:text-foreground hover:underline">
+                  #{t}
+                </Link>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+          {!!capo && <span className="mr-2">Capo <strong className="text-foreground">{capo}</strong></span>}
+          <span>Key</span>
+          <Button variant="ghost" size="icon-xs" onClick={() => setSemitones((s) => s - 1)} aria-label="Transpose down">
+            <Minus className="size-3" />
           </Button>
-        )}
+          <Badge variant={semitones ? "default" : "secondary"} className="min-w-8 justify-center font-mono">
+            {shownKey ?? (semitones > 0 ? `+${semitones}` : semitones)}
+          </Badge>
+          <Button variant="ghost" size="icon-xs" onClick={() => setSemitones((s) => s + 1)} aria-label="Transpose up">
+            <Plus className="size-3" />
+          </Button>
+          {semitones !== 0 && (
+            <Button variant="ghost" size="icon-xs" onClick={() => setSemitones(0)} aria-label="Reset key">
+              <RotateCcw className="size-3" />
+            </Button>
+          )}
+          {editHref && (
+            <Button variant="ghost" size="icon-sm" className="ml-2" nativeButton={false} render={<Link href={editHref} />} aria-label="Edit song">
+              <Pencil className="size-4" />
+            </Button>
+          )}
+        </div>
       </div>
 
       <div className="font-mono text-[13px] leading-6">
