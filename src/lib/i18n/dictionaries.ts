@@ -43,6 +43,11 @@ const en = {
   "setlist.addSong": "Add a song…",
   "setlist.add": "Add",
   "setlist.remove": "Remove from set list",
+  "setlist.play": "Play set",
+  "play.prev": "Previous song",
+  "play.next": "Next song",
+  "play.exit": "Exit",
+  "play.jump": "Jump to song",
 
   // new set list
   "newSetlist.title": "New set list",
@@ -183,6 +188,11 @@ const es: Dict = {
   "setlist.addSong": "Agregar una canción…",
   "setlist.add": "Agregar",
   "setlist.remove": "Quitar de la lista",
+  "setlist.play": "Tocar lista",
+  "play.prev": "Canción anterior",
+  "play.next": "Siguiente canción",
+  "play.exit": "Salir",
+  "play.jump": "Ir a canción",
 
   "newSetlist.title": "Nueva lista",
   "newSetlist.name": "Nombre",

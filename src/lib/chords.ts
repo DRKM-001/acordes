@@ -66,3 +66,13 @@ export function extractChords(content: string): string[] {
   for (const m of content.matchAll(/\[([^\]]+)\]/g)) set.add(m[1]);
   return [...set];
 }
+
+/** Semitones from `from` key to `to` key (0..11), or 0 if either is unknown. */
+export function semitonesBetween(from: string | null, to: string | null): number {
+  if (!from || !to) return 0;
+  const a = from.match(CHORD_RE), b = to.match(CHORD_RE);
+  if (!a || !b) return 0;
+  const ai = noteIndex(a[1]), bi = noteIndex(b[1]);
+  if (ai < 0 || bi < 0) return 0;
+  return (bi - ai + 12) % 12;
+}

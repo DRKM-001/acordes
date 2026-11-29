@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { X, Trash2, Plus } from "lucide-react";
+import { X, Trash2, Plus, Play } from "lucide-react";
 import { Container } from "@/components/container";
 import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/components/ui/button";
@@ -41,6 +41,11 @@ export default async function SetlistPage({ params }: PageProps<"/setlists/[id]"
         <div className="min-w-0">
           <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
             <span>{setlist.name}</span>
+            {!!items?.length && (
+              <Button size="sm" className="ml-1" nativeButton={false} render={<Link href={`/setlists/${id}/play`} />}>
+                <Play className="size-3.5" /> {t("setlist.play")}
+              </Button>
+            )}
             {isOwner && (
               <form action={remove} className="inline-flex">
                 <Button variant="ghost" size="icon-sm" type="submit" className="text-muted-foreground hover:text-destructive" aria-label={t("setlist.delete")}>

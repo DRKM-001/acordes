@@ -18,6 +18,7 @@ export function ChordSheet({
   songKey,
   capo,
   editHref,
+  initialSemitones = 0,
 }: {
   title: string;
   artist: string | null;
@@ -26,8 +27,9 @@ export function ChordSheet({
   songKey: string | null;
   capo: number | null;
   editHref?: string | null;
+  initialSemitones?: number;
 }) {
-  const [semitones, setSemitones] = useState(0);
+  const [semitones, setSemitones] = useState(initialSemitones);
   const t = useT();
   const preferFlats = /b$|^F$|^Bb|^Eb|^Ab|^Db/.test(songKey ?? "");
   const lines = parseContent(content, semitones, preferFlats);
@@ -77,8 +79,8 @@ export function ChordSheet({
           <Button variant="ghost" size="icon-xs" onClick={() => setSemitones((s) => s + 1)} aria-label={t("song.transposeUp")}>
             <Plus className="size-3" />
           </Button>
-          {semitones !== 0 && (
-            <Button variant="ghost" size="icon-xs" onClick={() => setSemitones(0)} aria-label={t("song.resetKey")}>
+          {semitones !== initialSemitones && (
+            <Button variant="ghost" size="icon-xs" onClick={() => setSemitones(initialSemitones)} aria-label={t("song.resetKey")}>
               <RotateCcw className="size-3" />
             </Button>
           )}
