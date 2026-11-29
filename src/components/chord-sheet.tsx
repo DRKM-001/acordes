@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n/client";
 import { ShareButton } from "@/components/share-button";
 import { ChordHover } from "@/components/chord-hover";
-import { Minus, Pencil, Plus, RotateCcw, AArrowDown, AArrowUp, BookOpen, ExternalLink } from "lucide-react";
+import { Minus, Pencil, Plus, RotateCcw, AArrowDown, AArrowUp, BookOpen, ExternalLink, FileDown } from "lucide-react";
 
 const SIZES = [12, 13, 15, 17, 19, 22];
 const SIZE_KEY = "acordes:sheet-size";
@@ -78,6 +78,19 @@ export function ChordSheet({
           <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
             <span>{title}</span>
             {sharePath && <ShareButton path={sharePath} title={title} />}
+            {sharePath && (
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="text-muted-foreground hover:text-foreground"
+                nativeButton={false}
+                render={<a href={`${sharePath}/print?auto=1${shownKey ? `&key=${encodeURIComponent(shownKey)}` : ""}`} target="_blank" rel="noopener" />}
+                aria-label={t("print.button")}
+                title={t("print.save")}
+              >
+                <FileDown className="size-4" />
+              </Button>
+            )}
             {editHref && (
               <Button
                 variant="ghost"
