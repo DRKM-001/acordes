@@ -20,7 +20,7 @@ export default async function EditSongPage({ params, searchParams }: PageProps<"
   const remove = deleteSong.bind(null, id);
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold tracking-tight">Edit song</h1>
         <form action={remove}>
