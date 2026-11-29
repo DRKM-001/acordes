@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Container } from "@/components/container";
 import { ChordPaper } from "@/components/chord-paper";
+import { SheetDropzone, type ParsedSong } from "@/components/sheet-dropzone";
 import type { Song } from "@/lib/types";
 import { useT } from "@/lib/i18n/client";
 
@@ -38,6 +39,17 @@ export function SongForm({
   const [artist, setArtist] = useState(song?.artist ?? "");
   const [key, setKey] = useState(song?.key ?? "");
   const [capo, setCapo] = useState(String(song?.capo ?? 0));
+  const [tempo, setTempo] = useState(song?.tempo != null ? String(song.tempo) : "");
+
+  function applyParsed(p: ParsedSong) {
+    if (p.title && !title) setTitle(p.title);
+    if (p.artist && !artist) setArtist(p.artist);
+    if (p.key && !key) setKey(p.key);
+    if (p.capo != null && (capo === "" || capo === "0")) setCapo(String(p.capo));
+    if (p.tempo != null && !tempo) setTempo(String(p.tempo));
+    if (p.content) setContent((c) => (c.trim() ? `${c.trimEnd()}\n\n${p.content}` : p.content));
+    setMode("write");
+  }
 
   const label = "font-mono text-[10.5px] font-semibold tracking-[0.14em] uppercase text-section";
 
@@ -67,7 +79,7 @@ export function SongForm({
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="tempo" className={label}>{t("editor.tempo")}</Label>
-              <Input id="tempo" name="tempo" type="number" min={20} max={300} placeholder="bpm" defaultValue={song?.tempo ?? ""} className="h-8 font-mono text-sm" />
+              <Input id="tempo" name="tempo" type="number" min={20} max={300} placeholder="bpm" value={tempo} onChange={(e) => setTempo(e.target.value)} className="h-8 font-mono text-sm" />
             </div>
           </div>
           <div className="space-y-1.5">
@@ -79,6 +91,11 @@ export function SongForm({
             <input type="checkbox" name="is_public" value="on" defaultChecked={song?.is_public ?? true} className="size-3.5 accent-foreground" />
             {t("editor.visible")}
           </label>
+
+          <div className="space-y-2 border-t pt-4">
+            <p className={label}>{t("drop.title")}</p>
+            <SheetDropzone onParsed={applyParsed} />
+          </div>
 
           <div className="space-y-1.5 border-t pt-4 font-mono text-[11px] leading-5 text-muted-foreground">
             <p className={label}>{t("editor.writingChords")}</p>

@@ -22,6 +22,10 @@ npm install
 npm run dev
 ```
 
+## Reading songs from photos
+
+In the editor you can drop photos of a chord sheet; the server sends them to Claude and fills in the song. Set `ANTHROPIC_API_KEY` (and optionally `ANTHROPIC_MODEL`) as a secret — locally in `.env.local`, on Cloudflare via `npx wrangler secret put ANTHROPIC_API_KEY` or the dashboard. Without it the drop zone reports that parsing isn't configured.
+
 ## Song format
 
 Chords go in square brackets right before the syllable they land on. Lines starting with `#` are section labels.

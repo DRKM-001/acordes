@@ -147,6 +147,11 @@ const en = {
   "editor.preview": "Preview",
   "editor.untitled": "Untitled",
   "editor.nothing": "Nothing to preview yet.",
+  "drop.title": "From photos",
+  "drop.hint": "Drop photos of a chord sheet here, or click to choose. Several pages are fine.",
+  "drop.parse": "Read {n} image(s)",
+  "drop.parsing": "Reading…",
+  "drop.remove": "Remove image",
 
 } as const;
 
@@ -288,6 +293,11 @@ const es: Dict = {
   "editor.preview": "Vista previa",
   "editor.untitled": "Sin título",
   "editor.nothing": "Aún no hay nada que mostrar.",
+  "drop.title": "Desde fotos",
+  "drop.hint": "Arrastra fotos de una hoja de acordes aquí, o haz clic para elegir. Pueden ser varias páginas.",
+  "drop.parse": "Leer {n} imagen(es)",
+  "drop.parsing": "Leyendo…",
+  "drop.remove": "Quitar imagen",
 
 };
 
