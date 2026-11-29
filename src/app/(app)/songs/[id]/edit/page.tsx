@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { SongForm } from "@/components/song-form";
-import { updateSong, deleteSong } from "@/app/songs/actions";
+import { updateSong, deleteSong } from "@/app/(app)/songs/actions";
 import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/components/ui/button";
 import type { Song } from "@/lib/types";

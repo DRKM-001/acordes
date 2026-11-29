@@ -8,7 +8,7 @@ function creds(formData: FormData) {
   return {
     email: String(formData.get("email") ?? "").trim(),
     password: String(formData.get("password") ?? ""),
-    next: String(formData.get("next") ?? "/") || "/",
+    next: String(formData.get("next") ?? "/manage") || "/manage",
   };
 }
 

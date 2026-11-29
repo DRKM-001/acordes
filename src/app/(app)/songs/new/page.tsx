@@ -1,5 +1,5 @@
 import { SongForm } from "@/components/song-form";
-import { createSong } from "@/app/songs/actions";
+import { createSong } from "@/app/(app)/songs/actions";
 
 export const metadata = { title: "Add song" };
 

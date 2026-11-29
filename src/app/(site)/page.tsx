@@ -10,17 +10,14 @@ import type { Song } from "@/lib/types";
 export default async function HomePage({ searchParams }: PageProps<"/">) {
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q.trim() : "";
-  const mine = sp.mine === "1";
 
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
   let query = supabase
     .from("songs")
     .select("id, title, artist, key, capo, tags")
     .order("title", { ascending: true })
     .limit(200);
   if (q) query = query.or(`title.ilike.%${q}%,artist.ilike.%${q}%`);
-  if (mine && user) query = query.eq("created_by", user.id);
   const { data: songs } = await query.returns<Pick<Song, "id" | "title" | "artist" | "key" | "capo" | "tags">[]>();
 
   return (
@@ -28,11 +25,10 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
     <div className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{mine ? "My songs" : "Songs"}</h1>
-          <p className="text-sm text-muted-foreground">{mine ? "Songs you've added." : "Every chord sheet in one place."}</p>
+          <h1 className="text-2xl font-semibold tracking-tight">Songs</h1>
+          <p className="text-sm text-muted-foreground">Every chord sheet in one place.</p>
         </div>
         <form className="relative w-full sm:w-72">
-          {mine && <input type="hidden" name="mine" value="1" />}
           <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
           <Input name="q" defaultValue={q} placeholder="Search title or artist" className="pl-8" />
         </form>

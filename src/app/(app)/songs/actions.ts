@@ -64,5 +64,6 @@ export async function deleteSong(id: string) {
   const supabase = await createClient();
   await supabase.from("songs").delete().eq("id", id);
   revalidatePath("/");
-  redirect("/");
+  revalidatePath("/manage");
+  redirect("/manage");
 }

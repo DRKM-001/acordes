@@ -12,7 +12,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const sp = await searchParams;
   const error = typeof sp.error === "string" ? sp.error : null;
   const confirm = sp.confirm === "1";
-  const next = typeof sp.next === "string" ? sp.next : "/";
+  const next = typeof sp.next === "string" ? sp.next : "/manage";
   const isSignup = sp.mode === "signup";
   const nextQs = `next=${encodeURIComponent(next)}`;
 

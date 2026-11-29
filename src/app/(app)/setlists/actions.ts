@@ -52,5 +52,6 @@ export async function deleteSetlist(id: string) {
   const supabase = await createClient();
   await supabase.from("setlists").delete().eq("id", id);
   revalidatePath("/setlists");
-  redirect("/setlists");
+  revalidatePath("/manage/setlists");
+  redirect("/manage/setlists");
 }

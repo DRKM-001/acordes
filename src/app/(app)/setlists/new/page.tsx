@@ -3,7 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
-import { createSetlist } from "@/app/setlists/actions";
+import { createSetlist } from "@/app/(app)/setlists/actions";
 
 export const metadata = { title: "New set list" };
 

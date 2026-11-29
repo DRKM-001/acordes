@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
-import { addSongToSetlist, removeSongFromSetlist, deleteSetlist } from "@/app/setlists/actions";
+import { addSongToSetlist, removeSongFromSetlist, deleteSetlist } from "@/app/(app)/setlists/actions";
 import type { Setlist, SetlistSong, Song } from "@/lib/types";
 
 export default async function SetlistPage({ params }: PageProps<"/setlists/[id]">) {

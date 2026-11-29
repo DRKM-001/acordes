@@ -12,15 +12,12 @@ import {
 import { Fragment } from "react";
 
 function crumbs(pathname: string): { label: string; href?: string }[] {
-  if (pathname === "/") return [{ label: "Songs" }];
-  if (pathname === "/songs/new") return [{ label: "Songs", href: "/" }, { label: "Add song" }];
-  if (/^\/songs\/[^/]+\/edit$/.test(pathname)) return [{ label: "Songs", href: "/" }, { label: "Edit song" }];
-  if (pathname.startsWith("/songs/")) return [{ label: "Songs", href: "/" }, { label: "Song" }];
-  if (pathname === "/setlists") return [{ label: "Set lists" }];
-  if (pathname === "/setlists/new") return [{ label: "Set lists", href: "/setlists" }, { label: "New set list" }];
-  if (pathname.startsWith("/setlists/")) return [{ label: "Set lists", href: "/setlists" }, { label: "Set list" }];
-  if (pathname === "/login") return [{ label: "Sign in" }];
-  return [];
+  if (pathname === "/manage") return [{ label: "My songs" }];
+  if (pathname === "/manage/setlists") return [{ label: "My set lists" }];
+  if (pathname === "/songs/new") return [{ label: "My songs", href: "/manage" }, { label: "Add song" }];
+  if (/^\/songs\/[^/]+\/edit$/.test(pathname)) return [{ label: "My songs", href: "/manage" }, { label: "Edit song" }];
+  if (pathname === "/setlists/new") return [{ label: "My set lists", href: "/manage/setlists" }, { label: "New set list" }];
+  return [{ label: "Manage" }];
 }
 
 export function Breadcrumbs() {
