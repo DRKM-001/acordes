@@ -27,7 +27,7 @@ export default async function MySetlistsPage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">{t("manager.mySetlists")}</h1>
-          <p className="text-sm text-muted-foreground">{t(setlists?.length === 1 ? "mySetlists.count" : "mySetlists.countPlural", { n: setlists?.length ?? 0 })}</p>
+          <p className="font-mono text-xs text-muted-foreground">{t(setlists?.length === 1 ? "mySetlists.count" : "mySetlists.countPlural", { n: setlists?.length ?? 0 })}</p>
         </div>
         <Button size="sm" nativeButton={false} render={<Link href="/setlists/new" />}>
           <Plus className="size-4" /> {t("manager.newSetlist")}
@@ -39,39 +39,43 @@ export default async function MySetlistsPage() {
           {t("mySetlists.none")}
         </div>
       ) : (
-        <div className="overflow-hidden rounded-xl border">
-          <table className="w-full text-sm">
-            <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
+        <div className="overflow-hidden rounded-lg border">
+          <table className="w-full font-mono text-[13px]">
+            <thead className="bg-muted/40 text-left text-[10.5px] font-semibold tracking-[0.14em] uppercase text-section">
               <tr>
-                <th className="px-4 py-2.5 font-medium">{t("col.name")}</th>
-                <th className="hidden px-4 py-2.5 font-medium sm:table-cell">{t("col.date")}</th>
-                <th className="hidden px-4 py-2.5 font-medium md:table-cell">{t("col.songs")}</th>
-                <th className="px-4 py-2.5" />
+                <th className="px-3 py-2 font-semibold">#</th>
+                <th className="px-3 py-2 font-semibold">{t("col.name")}</th>
+                <th className="hidden px-3 py-2 font-semibold sm:table-cell">{t("col.date")}</th>
+                <th className="hidden px-3 py-2 font-semibold md:table-cell">{t("col.songs")}</th>
+                <th className="px-3 py-2" />
               </tr>
             </thead>
             <tbody className="divide-y">
-              {setlists.map((s) => {
+              {setlists.map((s, i) => {
                 const remove = deleteSetlist.bind(null, s.id);
                 const count = s.setlist_songs?.[0]?.count ?? 0;
                 return (
                   <tr key={s.id} className="hover:bg-muted/30">
-                    <td className="px-4 py-3">
-                      <Link href={`/setlists/${s.id}`} className="font-medium hover:underline">{s.name}</Link>
-                      {s.notes && <div className="truncate text-xs text-muted-foreground">{s.notes}</div>}
+                    <td className="px-3 py-1.5 text-right text-muted-foreground/60 tabular-nums">{i + 1}</td>
+                    <td className="px-3 py-1.5">
+                      <Link href={`/setlists/${s.id}`} className="hover:underline">
+                        <span className="text-foreground">{s.name}</span>
+                        {s.notes && <span className="text-muted-foreground"> — {s.notes}</span>}
+                      </Link>
                     </td>
-                    <td className="hidden px-4 py-3 text-muted-foreground sm:table-cell">
+                    <td className="hidden px-3 py-1.5 text-xs text-muted-foreground tabular-nums sm:table-cell">
                       {s.event_date && (
-                        <span className="inline-flex items-center gap-1.5 text-xs"><CalendarDays className="size-3.5" /> {s.event_date}</span>
+                        <span className="inline-flex items-center gap-1.5"><CalendarDays className="size-3.5" /> {s.event_date}</span>
                       )}
                     </td>
-                    <td className="hidden px-4 py-3 text-muted-foreground md:table-cell">{count}</td>
-                    <td className="px-2 py-2 text-right whitespace-nowrap">
-                      <Button variant="ghost" size="icon-sm" nativeButton={false} render={<Link href={`/setlists/${s.id}`} />} aria-label={t("action.open")}>
-                        <ExternalLink className="size-4" />
+                    <td className="hidden px-3 py-1.5 text-xs text-muted-foreground md:table-cell">{count}</td>
+                    <td className="px-2 py-1 text-right whitespace-nowrap">
+                      <Button variant="ghost" size="icon-xs" className="text-muted-foreground hover:text-foreground" nativeButton={false} render={<Link href={`/setlists/${s.id}`} />} aria-label={t("action.open")}>
+                        <ExternalLink className="size-3.5" />
                       </Button>
                       <form action={remove} className="inline">
-                        <Button variant="ghost" size="icon-sm" type="submit" className="text-destructive" aria-label={t("action.delete")}>
-                          <Trash2 className="size-4" />
+                        <Button variant="ghost" size="icon-xs" type="submit" className="text-muted-foreground hover:text-destructive" aria-label={t("action.delete")}>
+                          <Trash2 className="size-3.5" />
                         </Button>
                       </form>
                     </td>

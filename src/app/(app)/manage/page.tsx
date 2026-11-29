@@ -4,7 +4,6 @@ import { Pencil, Plus, Search, Trash2, Eye, EyeOff } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { deleteSong } from "@/app/(app)/songs/actions";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import type { Song } from "@/lib/types";
 import { getT } from "@/lib/i18n/server";
@@ -33,12 +32,12 @@ export default async function MySongsPage({ searchParams }: PageProps<"/manage">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">{t("manager.mySongs")}</h1>
-          <p className="text-sm text-muted-foreground">{t(songs?.length === 1 ? "mySongs.count" : "mySongs.countPlural", { n: songs?.length ?? 0 })}</p>
+          <p className="font-mono text-xs text-muted-foreground">{t(songs?.length === 1 ? "mySongs.count" : "mySongs.countPlural", { n: songs?.length ?? 0 })}</p>
         </div>
         <div className="flex items-center gap-2">
           <form className="relative w-56">
             <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input name="q" defaultValue={q} placeholder={t("mySongs.search")} className="pl-8" />
+            <Input name="q" defaultValue={q} placeholder={t("mySongs.search")} className="h-8 pl-8 text-sm" />
           </form>
           <Button size="sm" nativeButton={false} render={<Link href="/songs/new" />}>
             <Plus className="size-4" /> {t("manager.addSong")}
@@ -51,52 +50,56 @@ export default async function MySongsPage({ searchParams }: PageProps<"/manage">
           {q ? t("mySongs.noMatch") : t("mySongs.none")}
         </div>
       ) : (
-        <div className="overflow-hidden rounded-xl border">
-          <table className="w-full text-sm">
-            <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
+        <div className="overflow-hidden rounded-lg border">
+          <table className="w-full font-mono text-[13px]">
+            <thead className="bg-muted/40 text-left text-[10.5px] font-semibold tracking-[0.14em] uppercase text-section">
               <tr>
-                <th className="px-4 py-2.5 font-medium">{t("col.title")}</th>
-                <th className="hidden px-4 py-2.5 font-medium md:table-cell">{t("col.key")}</th>
-                <th className="hidden px-4 py-2.5 font-medium lg:table-cell">{t("col.tags")}</th>
-                <th className="hidden px-4 py-2.5 font-medium sm:table-cell">{t("col.visibility")}</th>
-                <th className="hidden px-4 py-2.5 font-medium md:table-cell">{t("col.updated")}</th>
-                <th className="px-4 py-2.5" />
+                <th className="px-3 py-2 font-semibold">#</th>
+                <th className="px-3 py-2 font-semibold">{t("col.title")}</th>
+                <th className="hidden px-3 py-2 font-semibold md:table-cell">{t("col.key")}</th>
+                <th className="hidden px-3 py-2 font-semibold lg:table-cell">{t("col.tags")}</th>
+                <th className="hidden px-3 py-2 font-semibold sm:table-cell">{t("col.visibility")}</th>
+                <th className="hidden px-3 py-2 font-semibold md:table-cell">{t("col.updated")}</th>
+                <th className="px-3 py-2" />
               </tr>
             </thead>
             <tbody className="divide-y">
-              {songs.map((s) => {
+              {songs.map((s, i) => {
                 const remove = deleteSong.bind(null, s.id);
                 return (
                   <tr key={s.id} className="hover:bg-muted/30">
-                    <td className="px-4 py-3">
-                      <Link href={`/songs/${s.id}`} className="font-medium hover:underline">{s.title}</Link>
-                      {s.artist && <div className="text-xs text-muted-foreground">{s.artist}</div>}
+                    <td className="px-3 py-1.5 text-right text-muted-foreground/60 tabular-nums">{i + 1}</td>
+                    <td className="px-3 py-1.5">
+                      <Link href={`/songs/${s.id}`} className="hover:underline">
+                        <span className="text-foreground">{s.title}</span>
+                        {s.artist && <span className="text-muted-foreground"> — {s.artist}</span>}
+                      </Link>
                     </td>
-                    <td className="hidden px-4 py-3 md:table-cell">
-                      {s.key && <Badge variant="secondary" className="font-mono">{s.key}</Badge>}
-                      {!!s.capo && <span className="ml-1 text-xs text-muted-foreground">{t("common.capo")} {s.capo}</span>}
+                    <td className="hidden px-3 py-1.5 whitespace-nowrap md:table-cell">
+                      <span className="font-bold text-chord">{s.key ?? ""}</span>
+                      {!!s.capo && <span className="ml-2 text-xs text-muted-foreground">{t("common.capo")} {s.capo}</span>}
                     </td>
-                    <td className="hidden px-4 py-3 lg:table-cell">
-                      <div className="flex flex-wrap gap-1">
-                        {s.tags?.map((t) => <Badge key={t} variant="outline">{t}</Badge>)}
-                      </div>
+                    <td className="hidden px-3 py-1.5 lg:table-cell">
+                      <span className="flex flex-wrap gap-x-2 text-xs text-muted-foreground/80">
+                        {s.tags?.map((tag) => <span key={tag}>#{tag}</span>)}
+                      </span>
                     </td>
-                    <td className="hidden px-4 py-3 text-muted-foreground sm:table-cell">
+                    <td className="hidden px-3 py-1.5 text-muted-foreground sm:table-cell">
                       <span className="inline-flex items-center gap-1.5 text-xs">
                         {s.is_public ? <Eye className="size-3.5" /> : <EyeOff className="size-3.5" />}
                         {s.is_public ? t("vis.public") : t("vis.private")}
                       </span>
                     </td>
-                    <td className="hidden px-4 py-3 text-xs text-muted-foreground md:table-cell">
-                      {new Date(s.updated_at).toLocaleDateString()}
+                    <td className="hidden px-3 py-1.5 text-xs text-muted-foreground tabular-nums md:table-cell">
+                      {new Date(s.updated_at).toISOString().slice(0, 10)}
                     </td>
-                    <td className="px-2 py-2 text-right whitespace-nowrap">
-                      <Button variant="ghost" size="icon-sm" nativeButton={false} render={<Link href={`/songs/${s.id}/edit`} />} aria-label={t("action.edit")}>
-                        <Pencil className="size-4" />
+                    <td className="px-2 py-1 text-right whitespace-nowrap">
+                      <Button variant="ghost" size="icon-xs" className="text-muted-foreground hover:text-foreground" nativeButton={false} render={<Link href={`/songs/${s.id}/edit`} />} aria-label={t("action.edit")}>
+                        <Pencil className="size-3.5" />
                       </Button>
                       <form action={remove} className="inline">
-                        <Button variant="ghost" size="icon-sm" type="submit" className="text-destructive" aria-label={t("action.delete")}>
-                          <Trash2 className="size-4" />
+                        <Button variant="ghost" size="icon-xs" type="submit" className="text-muted-foreground hover:text-destructive" aria-label={t("action.delete")}>
+                          <Trash2 className="size-3.5" />
                         </Button>
                       </form>
                     </td>
