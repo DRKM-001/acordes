@@ -34,7 +34,21 @@ export function ChordSheet({
       {/* Header: title + meta on the left, transpose + edit on the right */}
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+          <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
+            <span>{title}</span>
+            {editHref && (
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="text-muted-foreground hover:text-foreground"
+                nativeButton={false}
+                render={<Link href={editHref} />}
+                aria-label="Edit song"
+              >
+                <Pencil className="size-4" />
+              </Button>
+            )}
+          </h1>
           {artist && <p className="text-sm text-muted-foreground">{artist}</p>}
           {!!tags?.length && (
             <div className="mt-1 flex flex-wrap gap-x-3 text-xs text-muted-foreground/80">
@@ -62,11 +76,6 @@ export function ChordSheet({
           {semitones !== 0 && (
             <Button variant="ghost" size="icon-xs" onClick={() => setSemitones(0)} aria-label="Reset key">
               <RotateCcw className="size-3" />
-            </Button>
-          )}
-          {editHref && (
-            <Button variant="ghost" size="icon-sm" className="ml-2" nativeButton={false} render={<Link href={editHref} />} aria-label="Edit song">
-              <Pencil className="size-4" />
             </Button>
           )}
         </div>
