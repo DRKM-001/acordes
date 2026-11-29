@@ -2,12 +2,12 @@ import { notFound } from "next/navigation";
 import { Building2 } from "lucide-react";
 import { Container } from "@/components/container";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ConfirmSubmit } from "@/components/confirm-submit";
 import { CopyButton } from "@/components/copy-button";
 import { RoleSelect } from "@/components/role-select";
+import { InlineRename } from "@/components/inline-rename";
+import { OrgMenu } from "@/components/org-menu";
 import { createClient } from "@/lib/supabase/server";
 import { getMyOrgs, isAdmin } from "@/lib/org/server";
 import {
@@ -32,13 +32,8 @@ type MemberRow = {
   profiles: { display_name: string | null; avatar_url: string | null } | null;
 };
 
-export default async function OrgPage({
-  params,
-  searchParams,
-}: PageProps<"/org/[slug]">) {
+export default async function OrgPage({ params }: PageProps<"/org/[slug]">) {
   const { slug } = await params;
-  const sp = await searchParams;
-  const saved = sp.saved === "1";
   const orgs = await getMyOrgs();
   const org = orgs.find((o) => o.slug === slug);
   if (!org) notFound();
@@ -49,13 +44,13 @@ export default async function OrgPage({
     data: { user },
   } = await supabase.auth.getUser();
 
-  const [{ data: members }, { data: invites }] = await Promise.all([
+  const [{ data: rawMembers }, { data: invites }] = await Promise.all([
     supabase
       .from("org_members")
-      .select("user_id, role, created_at, profiles(display_name, avatar_url)")
+      .select("user_id, role, created_at")
       .eq("org_id", org.id)
       .order("created_at")
-      .returns<MemberRow[]>(),
+      .returns<Omit<MemberRow, "profiles">[]>(),
     admin
       ? supabase
           .from("org_invites")
@@ -67,7 +62,27 @@ export default async function OrgPage({
           .returns<OrgInvite[]>()
       : Promise.resolve({ data: [] as OrgInvite[] }),
   ]);
-  const owners = (members ?? []).filter((m) => m.role === "owner").length;
+  // org_members references auth.users, so profiles can't be embedded; fetch them separately.
+  const ids = (rawMembers ?? []).map((m) => m.user_id);
+  const { data: profiles } = ids.length
+    ? await supabase
+        .from("profiles")
+        .select("id, display_name, avatar_url")
+        .in("id", ids)
+        .returns<
+          {
+            id: string;
+            display_name: string | null;
+            avatar_url: string | null;
+          }[]
+        >()
+    : { data: [] };
+  const byId = new Map((profiles ?? []).map((p) => [p.id, p]));
+  const members: MemberRow[] = (rawMembers ?? []).map((m) => ({
+    ...m,
+    profiles: byId.get(m.user_id) ?? null,
+  }));
+  const owners = members.filter((m) => m.role === "owner").length;
   const roleLabels: Record<OrgRole, string> = {
     owner: t("orgPage.role.owner"),
     admin: t("orgPage.role.admin"),
@@ -83,50 +98,37 @@ export default async function OrgPage({
             <Building2 className="size-5 text-muted-foreground" />
           </div>
           <div className="min-w-0">
-            <h1 className="truncate text-2xl font-semibold tracking-tight">
-              {org.name}
-            </h1>
+            {admin && !org.is_personal ? (
+              <InlineRename
+                name={org.name}
+                save={renameOrg.bind(null, org.id)}
+                className="flex items-center text-2xl font-semibold tracking-tight"
+              />
+            ) : (
+              <h1 className="truncate text-2xl font-semibold tracking-tight">
+                {org.name}
+              </h1>
+            )}
             <p className="font-mono text-xs text-muted-foreground">
               acordes.io/org/{org.slug} · {roleLabels[org.role]}
             </p>
           </div>
+          {!org.is_personal && (
+            <div className="ml-auto">
+              <OrgMenu
+                canLeave={!(org.role === "owner" && owners <= 1)}
+                canDelete={org.role === "owner"}
+                leave={leaveOrg.bind(null, org.id)}
+                remove={deleteOrg.bind(null, org.id)}
+              />
+            </div>
+          )}
         </div>
 
         {org.is_personal && (
           <p className="rounded-lg border border-dashed p-4 font-mono text-xs text-muted-foreground">
             {t("orgPage.personalNote")}
           </p>
-        )}
-
-        {admin && !org.is_personal && (
-          <section className="space-y-3">
-            <h2 className="font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
-              {t("orgPage.settings")}
-            </h2>
-            <form
-              action={renameOrg.bind(null, org.id, org.slug)}
-              className="flex flex-wrap items-end gap-2"
-            >
-              <div className="min-w-0 flex-1 space-y-1.5">
-                <Label htmlFor="name">{t("orgNew.name")}</Label>
-                <Input
-                  id="name"
-                  name="name"
-                  defaultValue={org.name}
-                  maxLength={60}
-                  required
-                />
-              </div>
-              <Button type="submit" variant="outline">
-                {t("orgPage.save")}
-              </Button>
-            </form>
-            {saved && (
-              <p className="font-mono text-xs text-muted-foreground">
-                {t("settings.saved")}
-              </p>
-            )}
-          </section>
         )}
 
         <section className="space-y-3">
@@ -271,38 +273,6 @@ export default async function OrgPage({
                 {t("orgPage.newInvite")}
               </Button>
             </form>
-          </section>
-        )}
-
-        {!org.is_personal && (
-          <section className="space-y-3">
-            <h2 className="font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
-              {t("orgPage.danger")}
-            </h2>
-            <div className="flex flex-wrap gap-2">
-              {!(org.role === "owner" && owners <= 1) && (
-                <form action={leaveOrg.bind(null, org.id)}>
-                  <ConfirmSubmit
-                    variant="outline"
-                    size="sm"
-                    message={t("orgPage.leaveConfirm")}
-                  >
-                    {t("orgPage.leave")}
-                  </ConfirmSubmit>
-                </form>
-              )}
-              {org.role === "owner" && (
-                <form action={deleteOrg.bind(null, org.id)}>
-                  <ConfirmSubmit
-                    variant="destructive"
-                    size="sm"
-                    message={t("orgPage.deleteConfirm")}
-                  >
-                    {t("orgPage.delete")}
-                  </ConfirmSubmit>
-                </form>
-              )}
-            </div>
           </section>
         )}
       </div>

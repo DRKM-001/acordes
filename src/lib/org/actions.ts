@@ -53,19 +53,12 @@ export async function createOrg(formData: FormData) {
   redirect(`/org/${(data as { slug: string }).slug}`);
 }
 
-export async function renameOrg(
-  orgId: string,
-  slug: string,
-  formData: FormData,
-) {
+export async function renameOrg(orgId: string, rawName: string) {
   const supabase = await createClient();
-  const name = String(formData.get("name") ?? "")
-    .trim()
-    .slice(0, 60);
+  const name = rawName.trim().slice(0, 60);
   if (!name) return;
   await supabase.from("organizations").update({ name }).eq("id", orgId);
   revalidatePath("/", "layout");
-  redirect(`/org/${slug}?saved=1`);
 }
 
 export async function setMemberRole(
