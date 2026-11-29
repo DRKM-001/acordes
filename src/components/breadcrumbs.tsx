@@ -10,18 +10,21 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { Fragment } from "react";
+import { useT } from "@/lib/i18n/client";
+import type { DictKey } from "@/lib/i18n/dictionaries";
 
-function crumbs(pathname: string): { label: string; href?: string }[] {
-  if (pathname === "/manage") return [{ label: "My songs" }];
-  if (pathname === "/manage/setlists") return [{ label: "My set lists" }];
-  if (pathname === "/manage/settings") return [{ label: "Settings" }];
-  if (pathname === "/songs/new") return [{ label: "My songs", href: "/manage" }, { label: "Add song" }];
-  if (/^\/songs\/[^/]+\/edit$/.test(pathname)) return [{ label: "My songs", href: "/manage" }, { label: "Edit song" }];
-  if (pathname === "/setlists/new") return [{ label: "My set lists", href: "/manage/setlists" }, { label: "New set list" }];
-  return [{ label: "Manage" }];
+function crumbs(pathname: string): { label: DictKey; href?: string }[] {
+  if (pathname === "/manage") return [{ label: "crumb.mySongs" }];
+  if (pathname === "/manage/setlists") return [{ label: "crumb.mySetlists" }];
+  if (pathname === "/manage/settings") return [{ label: "crumb.settings" }];
+  if (pathname === "/songs/new") return [{ label: "crumb.mySongs", href: "/manage" }, { label: "crumb.addSong" }];
+  if (/^\/songs\/[^/]+\/edit$/.test(pathname)) return [{ label: "crumb.mySongs", href: "/manage" }, { label: "crumb.editSong" }];
+  if (pathname === "/setlists/new") return [{ label: "crumb.mySetlists", href: "/manage/setlists" }, { label: "crumb.newSetlist" }];
+  return [{ label: "crumb.manage" }];
 }
 
 export function Breadcrumbs() {
+  const t = useT();
   const items = crumbs(usePathname());
   return (
     <Breadcrumb>
@@ -30,7 +33,7 @@ export function Breadcrumbs() {
           <Fragment key={i}>
             {i > 0 && <BreadcrumbSeparator className="hidden md:block" />}
             <BreadcrumbItem className={i < items.length - 1 ? "hidden md:block" : ""}>
-              {c.href ? <BreadcrumbLink href={c.href}>{c.label}</BreadcrumbLink> : <BreadcrumbPage>{c.label}</BreadcrumbPage>}
+              {c.href ? <BreadcrumbLink href={c.href}>{t(c.label)}</BreadcrumbLink> : <BreadcrumbPage>{t(c.label)}</BreadcrumbPage>}
             </BreadcrumbItem>
           </Fragment>
         ))}

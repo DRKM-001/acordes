@@ -8,9 +8,11 @@ import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { addSongToSetlist, removeSongFromSetlist, deleteSetlist } from "@/app/(app)/setlists/actions";
 import type { Setlist, SetlistSong, Song } from "@/lib/types";
+import { getT } from "@/lib/i18n/server";
 
 export default async function SetlistPage({ params }: PageProps<"/setlists/[id]">) {
   const { id } = await params;
+  const { t } = await getT();
   const supabase = await createClient();
 
   const [{ data: setlist }, { data: items }, { data: { user } }] = await Promise.all([
@@ -50,14 +52,14 @@ export default async function SetlistPage({ params }: PageProps<"/setlists/[id]"
         </div>
         {isOwner && (
           <form action={remove}>
-            <Button variant="destructive" size="sm" type="submit">Delete set list</Button>
+            <Button variant="destructive" size="sm" type="submit">{t("setlist.delete")}</Button>
           </form>
         )}
       </div>
 
       {!items?.length ? (
         <div className="rounded-lg border border-dashed p-10 text-center text-sm text-muted-foreground">
-          No songs in this set list yet.
+          {t("setlist.noSongs")}
         </div>
       ) : (
         <ol className="divide-y rounded-lg border">
@@ -77,7 +79,7 @@ export default async function SetlistPage({ params }: PageProps<"/setlists/[id]"
                 )}
                 {isOwner && (
                   <form action={removeSong}>
-                    <Button variant="ghost" size="icon-sm" type="submit" aria-label="Remove from set list">
+                    <Button variant="ghost" size="icon-sm" type="submit" aria-label={t("setlist.remove")}>
                       <X className="size-4" />
                     </Button>
                   </form>
@@ -97,14 +99,14 @@ export default async function SetlistPage({ params }: PageProps<"/setlists/[id]"
               className="h-8 min-w-60 flex-1 rounded-lg border border-input bg-background px-2 text-sm"
               defaultValue=""
             >
-              <option value="" disabled>Add a song…</option>
+              <option value="" disabled>{t("setlist.addSong")}</option>
               {addable.map((s) => (
                 <option key={s.id} value={s.id}>
                   {s.title}{s.artist ? ` — ${s.artist}` : ""}
                 </option>
               ))}
             </select>
-            <Button type="submit" size="sm">Add</Button>
+            <Button type="submit" size="sm">{t("setlist.add")}</Button>
           </form>
         </>
       )}

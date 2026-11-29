@@ -5,9 +5,12 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { UserMenu } from "@/components/user-menu";
 import { getViewer } from "@/lib/profile";
 import { signOut } from "@/app/auth/actions";
+import { getT } from "@/lib/i18n/server";
+import { LanguageSwitch } from "@/components/language-switch";
 
 export async function SiteHeader() {
   const viewer = await getViewer();
+  const { t } = await getT();
 
   return (
     <header className="sticky top-0 z-40 bg-background/80 backdrop-blur">
@@ -17,16 +20,17 @@ export async function SiteHeader() {
           acordes
         </Link>
         <nav className="flex items-center gap-1 text-sm">
-          <Button variant="ghost" size="sm" nativeButton={false} render={<Link href="/" />}>Songs</Button>
-          <Button variant="ghost" size="sm" nativeButton={false} render={<Link href="/setlists" />}>Set lists</Button>
+          <Button variant="ghost" size="sm" nativeButton={false} render={<Link href="/" />}>{t("nav.songs")}</Button>
+          <Button variant="ghost" size="sm" nativeButton={false} render={<Link href="/setlists" />}>{t("nav.setlists")}</Button>
         </nav>
         <div className="ml-auto flex items-center gap-2">
+          <LanguageSwitch />
           <ThemeToggle />
           {viewer ? (
             <UserMenu viewer={viewer} signOut={signOut} />
           ) : (
             <Button variant="outline" size="sm" nativeButton={false} render={<Link href="/login" />}>
-              <LogIn className="size-4" /> Sign in
+              <LogIn className="size-4" /> {t("nav.signIn")}
             </Button>
           )}
         </div>

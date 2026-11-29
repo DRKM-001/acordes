@@ -5,6 +5,10 @@
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
+  --color-chord: var(--chord);
+  --color-chord-bg: var(--chord-bg);
+  --color-lyric: var(--lyric);
+  --color-section: var(--section);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
@@ -81,40 +85,53 @@
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
   --sidebar-ring: oklch(0.708 0 0);
+
+  /* chord sheet */
+  --chord: oklch(0.45 0.16 265);          /* deep indigo */
+  --chord-bg: oklch(0.45 0.16 265 / 8%);
+  --lyric: oklch(0.22 0 0);
+  --section: oklch(0.55 0 0);
 }
 
 .dark {
-  --background: oklch(0.145 0 0);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.205 0 0);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.205 0 0);
-  --popover-foreground: oklch(0.985 0 0);
-  --primary: oklch(0.922 0 0);
-  --primary-foreground: oklch(0.205 0 0);
-  --secondary: oklch(0.269 0 0);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.269 0 0);
-  --muted-foreground: oklch(0.708 0 0);
-  --accent: oklch(0.269 0 0);
-  --accent-foreground: oklch(0.985 0 0);
-  --destructive: oklch(0.704 0.191 22.216);
-  --border: oklch(1 0 0 / 10%);
-  --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.556 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --sidebar: oklch(0.205 0 0);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-primary: oklch(0.488 0.243 264.376);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.269 0 0);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.556 0 0);
+  /* Warm, candle-lit dark — same family as witness-archive.org */
+  --background: #0d0d0c;
+  --foreground: #f3eddf;
+  --card: #141210;
+  --card-foreground: #f3eddf;
+  --popover: #171412;
+  --popover-foreground: #f3eddf;
+  --primary: #c29950;
+  --primary-foreground: #14110a;
+  --secondary: #1d1a16;
+  --secondary-foreground: #e9e2d3;
+  --muted: #1a1714;
+  --muted-foreground: #9e947d;
+  --accent: #221e18;
+  --accent-foreground: #f3eddf;
+  --destructive: oklch(0.7 0.18 25);
+  --border: rgb(226 205 152 / 12%);
+  --input: rgb(226 205 152 / 16%);
+  --ring: #c29950;
+  --chart-1: #e5cd98;
+  --chart-2: #c29950;
+  --chart-3: #9e947d;
+  --chart-4: #554527;
+  --chart-5: #2a241b;
+  --sidebar: #100f0d;
+  --sidebar-foreground: #e9e2d3;
+  --sidebar-primary: #c29950;
+  --sidebar-primary-foreground: #14110a;
+  --sidebar-accent: #1d1a16;
+  --sidebar-accent-foreground: #f3eddf;
+  --sidebar-border: rgb(226 205 152 / 10%);
+  --sidebar-ring: #c29950;
+
+  /* chord sheet: light gold chords, cream lyrics, taupe sections */
+  --chord: #e5cd98;
+  --chord-bg: rgb(229 205 152 / 12%);
+  --lyric: #e9e2d3;
+  --section: #9e947d;
 }
 
 @layer base {
@@ -127,4 +144,19 @@
   html {
     @apply font-sans;
   }
+}
+/* Theme switch: gentle cross-fade between old and new snapshots */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 250ms;
+  animation-timing-function: ease-in-out;
+  mix-blend-mode: normal;
+}
+
+/* Soft color fade for browsers without the View Transitions API (class added briefly by theme-toggle.tsx) */
+html.theme-fade,
+html.theme-fade * {
+  transition-property: background-color, border-color, color, fill, stroke;
+  transition-duration: 300ms;
+  transition-timing-function: ease-out;
 }

@@ -5,6 +5,8 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { parseContent, transposeKey } from "@/lib/chords";
+import { cn } from "@/lib/utils";
+import { useT } from "@/lib/i18n/client";
 import { Minus, Pencil, Plus, RotateCcw } from "lucide-react";
 
 export function ChordSheet({
@@ -25,6 +27,7 @@ export function ChordSheet({
   editHref?: string | null;
 }) {
   const [semitones, setSemitones] = useState(0);
+  const t = useT();
   const preferFlats = /b$|^F$|^Bb|^Eb|^Ab|^Db/.test(songKey ?? "");
   const lines = parseContent(content, semitones, preferFlats);
   const shownKey = transposeKey(songKey, semitones);
@@ -43,7 +46,7 @@ export function ChordSheet({
                 className="text-muted-foreground hover:text-foreground"
                 nativeButton={false}
                 render={<Link href={editHref} />}
-                aria-label="Edit song"
+                aria-label={t("song.edit")}
               >
                 <Pencil className="size-4" />
               </Button>
@@ -62,31 +65,31 @@ export function ChordSheet({
         </div>
 
         <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-          {!!capo && <span className="mr-2">Capo <strong className="text-foreground">{capo}</strong></span>}
-          <span>Key</span>
-          <Button variant="ghost" size="icon-xs" onClick={() => setSemitones((s) => s - 1)} aria-label="Transpose down">
+          {!!capo && <span className="mr-2">{t("song.capo")} <strong className="text-foreground">{capo}</strong></span>}
+          <span>{t("song.key")}</span>
+          <Button variant="ghost" size="icon-xs" onClick={() => setSemitones((s) => s - 1)} aria-label={t("song.transposeDown")}>
             <Minus className="size-3" />
           </Button>
-          <Badge variant={semitones ? "default" : "secondary"} className="min-w-8 justify-center font-mono">
+          <Badge variant="secondary" className={cn("min-w-8 justify-center font-mono font-bold", semitones ? "bg-chord text-background" : "bg-chord-bg text-chord")}>
             {shownKey ?? (semitones > 0 ? `+${semitones}` : semitones)}
           </Badge>
-          <Button variant="ghost" size="icon-xs" onClick={() => setSemitones((s) => s + 1)} aria-label="Transpose up">
+          <Button variant="ghost" size="icon-xs" onClick={() => setSemitones((s) => s + 1)} aria-label={t("song.transposeUp")}>
             <Plus className="size-3" />
           </Button>
           {semitones !== 0 && (
-            <Button variant="ghost" size="icon-xs" onClick={() => setSemitones(0)} aria-label="Reset key">
+            <Button variant="ghost" size="icon-xs" onClick={() => setSemitones(0)} aria-label={t("song.resetKey")}>
               <RotateCcw className="size-3" />
             </Button>
           )}
         </div>
       </div>
 
-      <div className="font-mono text-[13px] leading-6">
+      <div className="font-mono text-[13px] leading-6 text-lyric">
         {lines.map((line, i) => {
           if (line.kind === "blank") return <div key={i} className="h-4" />;
           if (line.kind === "comment")
             return (
-              <div key={i} className="mt-4 mb-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground first:mt-0">
+              <div key={i} className="mt-5 mb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-section first:mt-0">
                 {line.tokens[0]?.text}
               </div>
             );
@@ -96,7 +99,7 @@ export function ChordSheet({
               {line.tokens.map((t, j) => (
                 <span key={j} className="inline-flex flex-col">
                   {hasChords && (
-                    <span className="h-4 leading-4 font-semibold text-primary">{t.chord ?? ""}</span>
+                    <span className="h-4 leading-4 font-bold text-chord">{t.chord ?? ""}</span>
                   )}
                   <span>{t.text || (t.chord ? " " : "")}</span>
                 </span>

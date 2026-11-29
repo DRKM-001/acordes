@@ -7,12 +7,14 @@ import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { initials, type Viewer } from "@/lib/viewer";
+import { useT } from "@/lib/i18n/client";
 
 export function UserAvatar({ viewer, className }: { viewer: Viewer; className?: string }) {
   return (
@@ -24,33 +26,41 @@ export function UserAvatar({ viewer, className }: { viewer: Viewer; className?: 
 }
 
 function MenuItems({ viewer, signOut }: { viewer: Viewer; signOut: () => Promise<void> }) {
+  const t = useT();
   return (
     <>
-      <DropdownMenuLabel className="font-normal">
-        <div className="truncate text-sm font-medium">{viewer.name}</div>
-        {viewer.email && <div className="truncate text-xs text-muted-foreground">{viewer.email}</div>}
-      </DropdownMenuLabel>
+      <DropdownMenuGroup>
+        <DropdownMenuLabel className="font-normal">
+          <div className="truncate text-sm font-medium">{viewer.name}</div>
+          {viewer.email && <div className="truncate text-xs text-muted-foreground">{viewer.email}</div>}
+        </DropdownMenuLabel>
+      </DropdownMenuGroup>
       <DropdownMenuSeparator />
-      <DropdownMenuItem render={<Link href="/manage" />}>
-        <LayoutDashboard className="size-4" /> Manage songs
-      </DropdownMenuItem>
-      <DropdownMenuItem render={<Link href="/manage/settings" />}>
-        <Settings className="size-4" /> Settings
-      </DropdownMenuItem>
+      <DropdownMenuGroup>
+        <DropdownMenuItem render={<Link href="/manage" />}>
+          <LayoutDashboard className="size-4" /> {t("manager.manageSongs")}
+        </DropdownMenuItem>
+        <DropdownMenuItem render={<Link href="/manage/settings" />}>
+          <Settings className="size-4" /> {t("manager.settings")}
+        </DropdownMenuItem>
+      </DropdownMenuGroup>
       <DropdownMenuSeparator />
-      <DropdownMenuItem onClick={() => void signOut()}>
-        <LogOut className="size-4" /> Sign out
-      </DropdownMenuItem>
+      <DropdownMenuGroup>
+        <DropdownMenuItem onClick={() => void signOut()}>
+          <LogOut className="size-4" /> {t("manager.signOut")}
+        </DropdownMenuItem>
+      </DropdownMenuGroup>
     </>
   );
 }
 
 /** Compact avatar button for the public site header. */
 export function UserMenu({ viewer, signOut }: { viewer: Viewer; signOut: () => Promise<void> }) {
+  const t = useT();
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
-        render={<Button variant="ghost" size="icon" className="rounded-full" aria-label="Account menu" />}
+        render={<Button variant="ghost" size="icon" className="rounded-full" aria-label={t("manager.account")} />}
       >
         <UserAvatar viewer={viewer} className="size-7" />
       </DropdownMenuTrigger>

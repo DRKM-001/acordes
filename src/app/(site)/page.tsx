@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { Song } from "@/lib/types";
+import { getT } from "@/lib/i18n/server";
 
 const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 
@@ -14,6 +15,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
   const q = typeof sp.q === "string" ? sp.q.trim() : "";
   const letter = typeof sp.l === "string" && /^[A-Z]$/i.test(sp.l) ? sp.l.toUpperCase() : "";
 
+  const { t } = await getT();
   const supabase = await createClient();
   let query = supabase
     .from("songs")
@@ -31,17 +33,17 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
       <div className="space-y-5">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight">Songs</h1>
-            <p className="text-sm text-muted-foreground">Every chord sheet in one place.</p>
+            <h1 className="text-2xl font-semibold tracking-tight">{t("home.title")}</h1>
+            <p className="text-sm text-muted-foreground">{t("home.subtitle")}</p>
           </div>
           <form className="relative w-full sm:w-64">
             <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-            <Input name="q" defaultValue={q} placeholder="Search title, artist, tag" className="h-8 pl-8 text-sm" />
+            <Input name="q" defaultValue={q} placeholder={t("home.search")} className="h-8 pl-8 text-sm" />
           </form>
         </div>
 
         {/* A–Z chooser */}
-        <nav aria-label="Filter by first letter" className="flex flex-wrap gap-0.5 font-mono text-xs">
+        <nav aria-label={t("home.filterByLetter")} className="flex flex-wrap gap-0.5 font-mono text-xs">
           <Link
             href="/"
             className={cn(
@@ -49,7 +51,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
               !letter && !q ? "bg-foreground text-background hover:bg-foreground hover:text-background" : "text-muted-foreground"
             )}
           >
-            All
+            {t("home.all")}
           </Link>
           {LETTERS.map((l) => (
             <Link
@@ -67,10 +69,10 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
 
         {!songs?.length ? (
           <div className="rounded-lg border border-dashed p-10 text-center font-mono text-xs text-muted-foreground">
-            {q || letter ? "No songs match." : "No songs yet."}{" "}
+            {q || letter ? t("home.noMatch") : t("home.none")}{" "}
             {!q && !letter && (
               <Button variant="link" size="xs" className="px-1" nativeButton={false} render={<Link href="/songs/new" />}>
-                Add the first one
+                {t("home.addFirst")}
               </Button>
             )}
           </div>
@@ -88,8 +90,8 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
                     {s.artist && <span className="text-muted-foreground"> — {s.artist}</span>}
                   </span>
                   <span className="flex shrink-0 items-center gap-3 text-xs text-muted-foreground">
-                    {!!s.capo && <span>capo {s.capo}</span>}
-                    <span className="w-6 text-right font-semibold text-foreground">{s.key ?? ""}</span>
+                    {!!s.capo && <span>{t("common.capo")} {s.capo}</span>}
+                    <span className="w-6 text-right font-bold text-chord">{s.key ?? ""}</span>
                   </span>
                 </Link>
               </li>

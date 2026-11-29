@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { ListMusicIcon, Music2Icon, PlusIcon, LibraryIcon, ListPlusIcon, ListChecksIcon, ExternalLinkIcon, SettingsIcon } from "lucide-react";
 import { NavUser } from "@/components/nav-user";
 import type { Viewer } from "@/lib/viewer";
+import { useT } from "@/lib/i18n/client";
 import {
   Sidebar,
   SidebarContent,
@@ -28,6 +29,7 @@ export function AppSidebar({
   signOut: () => Promise<void>;
 }) {
   const pathname = usePathname();
+  const t = useT();
 
   return (
     <Sidebar variant="inset" {...props}>
@@ -40,7 +42,7 @@ export function AppSidebar({
               </div>
               <div className="grid flex-1 text-left text-sm leading-tight">
                 <span className="truncate font-semibold">acordes</span>
-                <span className="truncate text-xs text-muted-foreground">song manager</span>
+                <span className="truncate text-xs text-muted-foreground">{t("manager.tagline")}</span>
               </div>
             </SidebarMenuButton>
           </SidebarMenuItem>
@@ -49,17 +51,17 @@ export function AppSidebar({
 
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel>Mine</SidebarGroupLabel>
+          <SidebarGroupLabel>{t("manager.mine")}</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               <SidebarMenuItem>
                 <SidebarMenuButton isActive={pathname === "/manage" || pathname.startsWith("/songs/")} render={<Link href="/manage" />}>
-                  <LibraryIcon /> <span>My songs</span>
+                  <LibraryIcon /> <span>{t("manager.mySongs")}</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
                 <SidebarMenuButton isActive={pathname === "/manage/setlists"} render={<Link href="/manage/setlists" />}>
-                  <ListChecksIcon /> <span>My set lists</span>
+                  <ListChecksIcon /> <span>{t("manager.mySetlists")}</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
             </SidebarMenu>
@@ -67,17 +69,17 @@ export function AppSidebar({
         </SidebarGroup>
 
         <SidebarGroup>
-          <SidebarGroupLabel>Create</SidebarGroupLabel>
+          <SidebarGroupLabel>{t("manager.create")}</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               <SidebarMenuItem>
                 <SidebarMenuButton isActive={pathname === "/songs/new"} render={<Link href="/songs/new" />}>
-                  <PlusIcon /> <span>Add song</span>
+                  <PlusIcon /> <span>{t("manager.addSong")}</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
                 <SidebarMenuButton isActive={pathname === "/setlists/new"} render={<Link href="/setlists/new" />}>
-                  <ListPlusIcon /> <span>New set list</span>
+                  <ListPlusIcon /> <span>{t("manager.newSetlist")}</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
             </SidebarMenu>
@@ -85,22 +87,22 @@ export function AppSidebar({
         </SidebarGroup>
 
         <SidebarGroup className="mt-auto">
-          <SidebarGroupLabel>Public site</SidebarGroupLabel>
+          <SidebarGroupLabel>{t("manager.publicSite")}</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               <SidebarMenuItem>
                 <SidebarMenuButton isActive={pathname === "/manage/settings"} render={<Link href="/manage/settings" />}>
-                  <SettingsIcon /> <span>Settings</span>
+                  <SettingsIcon /> <span>{t("manager.settings")}</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
                 <SidebarMenuButton render={<Link href="/" />}>
-                  <ExternalLinkIcon /> <span>All songs</span>
+                  <ExternalLinkIcon /> <span>{t("manager.allSongs")}</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
                 <SidebarMenuButton render={<Link href="/setlists" />}>
-                  <ListMusicIcon /> <span>All set lists</span>
+                  <ListMusicIcon /> <span>{t("manager.allSetlists")}</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
             </SidebarMenu>

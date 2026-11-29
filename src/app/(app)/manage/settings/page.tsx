@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { getT } from "@/lib/i18n/server";
 
 export const metadata = { title: "Settings" };
 
@@ -13,48 +14,49 @@ export default async function SettingsPage({ searchParams }: PageProps<"/manage/
   const error = typeof sp.error === "string" ? sp.error : null;
   const saved = sp.saved === "1";
   const viewer = (await getViewer())!;
+  const { t } = await getT();
 
   return (
     <div className="flex flex-1 flex-col gap-6 p-4 sm:p-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
-        <p className="text-sm text-muted-foreground">Your profile as others see it on songs and set lists.</p>
+        <h1 className="text-2xl font-semibold tracking-tight">{t("settings.title")}</h1>
+        <p className="text-sm text-muted-foreground">{t("settings.subtitle")}</p>
       </div>
 
       <Card className="max-w-xl">
         <CardHeader>
-          <CardTitle>Profile</CardTitle>
-          <CardDescription>Display name and avatar.</CardDescription>
+          <CardTitle>{t("settings.profile")}</CardTitle>
+          <CardDescription>{t("settings.profileDesc")}</CardDescription>
         </CardHeader>
         <CardContent>
           <form action={updateProfile} className="space-y-5">
             <div className="flex items-center gap-4">
               <UserAvatar viewer={viewer} className="size-16 text-base" />
               <div className="space-y-1.5">
-                <Label htmlFor="avatar">Avatar</Label>
+                <Label htmlFor="avatar">{t("settings.avatar")}</Label>
                 <Input id="avatar" name="avatar" type="file" accept="image/*" className="max-w-xs" />
-                <p className="text-xs text-muted-foreground">PNG, JPG or WebP, up to 2 MB.</p>
+                <p className="text-xs text-muted-foreground">{t("settings.avatarHint")}</p>
               </div>
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="display_name">Display name</Label>
+              <Label htmlFor="display_name">{t("settings.displayName")}</Label>
               <Input id="display_name" name="display_name" defaultValue={viewer.name} maxLength={60} />
             </div>
 
             <div className="space-y-2">
-              <Label>Email</Label>
+              <Label>{t("settings.email")}</Label>
               <Input value={viewer.email ?? ""} disabled />
             </div>
 
             {error && <p className="text-sm text-destructive">{error}</p>}
-            {saved && !error && <p className="text-sm text-muted-foreground">Saved.</p>}
+            {saved && !error && <p className="text-sm text-muted-foreground">{t("settings.saved")}</p>}
 
             <div className="flex items-center gap-2">
-              <Button type="submit">Save changes</Button>
+              <Button type="submit">{t("settings.save")}</Button>
               {viewer.avatarUrl && (
                 <Button type="submit" variant="ghost" formAction={removeAvatar}>
-                  Remove avatar
+                  {t("settings.removeAvatar")}
                 </Button>
               )}
             </div>

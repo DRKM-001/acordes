@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
 import { ChordPaper } from "@/components/chord-paper";
 import type { Song } from "@/lib/types";
+import { useT } from "@/lib/i18n/client";
 
 const PLACEHOLDER = `# Verse 1
 [G]Amazing grace, how [C]sweet the [G]sound
@@ -31,6 +32,7 @@ export function SongForm({
   submitLabel?: string;
   footer?: React.ReactNode;
 }) {
+  const t = useT();
   const [content, setContent] = useState(song?.content ?? "");
   const [mode, setMode] = useState<"write" | "preview">("write");
   const [title, setTitle] = useState(song?.title ?? "");
@@ -49,43 +51,43 @@ export function SongForm({
 
         <div className="flex-1 space-y-5 overflow-y-auto px-4 py-5">
           <div className="space-y-2">
-            <Label htmlFor="title">Title</Label>
+            <Label htmlFor="title">{t("editor.title")}</Label>
             <Input id="title" name="title" required value={title} onChange={(e) => setTitle(e.target.value)} />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="artist">Artist</Label>
+            <Label htmlFor="artist">{t("editor.artist")}</Label>
             <Input id="artist" name="artist" value={artist} onChange={(e) => setArtist(e.target.value)} />
           </div>
           <div className="grid grid-cols-3 gap-3">
             <div className="space-y-2">
-              <Label htmlFor="key">Key</Label>
+              <Label htmlFor="key">{t("editor.key")}</Label>
               <Input id="key" name="key" placeholder="G" value={key} onChange={(e) => setKey(e.target.value)} />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="capo">Capo</Label>
+              <Label htmlFor="capo">{t("editor.capo")}</Label>
               <Input id="capo" name="capo" type="number" min={0} max={12} value={capo} onChange={(e) => setCapo(e.target.value)} />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="tempo">Tempo</Label>
+              <Label htmlFor="tempo">{t("editor.tempo")}</Label>
               <Input id="tempo" name="tempo" type="number" min={20} max={300} placeholder="bpm" defaultValue={song?.tempo ?? ""} />
             </div>
           </div>
           <div className="space-y-2">
-            <Label htmlFor="tags">Tags</Label>
-            <Input id="tags" name="tags" placeholder="worship, spanish, upbeat" defaultValue={song?.tags?.join(", ") ?? ""} />
-            <p className="text-xs text-muted-foreground">Comma-separated.</p>
+            <Label htmlFor="tags">{t("editor.tags")}</Label>
+            <Input id="tags" name="tags" placeholder={t("editor.tagsPlaceholder")} defaultValue={song?.tags?.join(", ") ?? ""} />
+            <p className="text-xs text-muted-foreground">{t("editor.tagsHint")}</p>
           </div>
           <label className="flex items-center gap-2 text-sm">
             <input type="checkbox" name="is_public" value="on" defaultChecked={song?.is_public ?? true} className="size-4" />
-            Visible to everyone
+            {t("editor.visible")}
           </label>
 
           <Separator />
           <div className="space-y-2 text-xs text-muted-foreground">
-            <p className="font-medium text-foreground">Writing chords</p>
-            <p>Put the chord in brackets right before the syllable it lands on:</p>
+            <p className="font-medium text-foreground">{t("editor.writingChords")}</p>
+            <p>{t("editor.hint1")}</p>
             <code className="block rounded-md bg-muted px-2 py-1.5 font-mono">[G]Amazing [C]grace</code>
-            <p>Lines starting with <code>#</code> become section labels (Verse, Chorus…).</p>
+            <p>{t("editor.hint2")}</p>
           </div>
         </div>
 
@@ -102,14 +104,14 @@ export function SongForm({
         <div className="mx-auto flex w-full max-w-3xl items-center justify-between px-4 pt-6 pb-3 sm:px-8">
           <div className="inline-flex rounded-lg border bg-background p-0.5 shadow-xs">
             <Button type="button" size="sm" variant={mode === "write" ? "secondary" : "ghost"} onClick={() => setMode("write")}>
-              <PenLine className="size-4" /> Write
+              <PenLine className="size-4" /> {t("editor.write")}
             </Button>
             <Button type="button" size="sm" variant={mode === "preview" ? "secondary" : "ghost"} onClick={() => setMode("preview")}>
-              <Eye className="size-4" /> Preview
+              <Eye className="size-4" /> {t("editor.preview")}
             </Button>
           </div>
           <p className="truncate text-xs text-muted-foreground">
-            {title || "Untitled"}{artist ? ` · ${artist}` : ""}
+            {title || t("editor.untitled")}{artist ? ` · ${artist}` : ""}
           </p>
         </div>
 

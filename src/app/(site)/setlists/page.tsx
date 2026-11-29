@@ -4,10 +4,12 @@ import { Plus, CalendarDays } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/components/ui/button";
 import type { Setlist } from "@/lib/types";
+import { getT } from "@/lib/i18n/server";
 
 export const metadata = { title: "Set lists" };
 
 export default async function SetlistsPage() {
+  const { t } = await getT();
   const supabase = await createClient();
   const { data: setlists } = await supabase
     .from("setlists")
@@ -20,17 +22,17 @@ export default async function SetlistsPage() {
     <div className="space-y-6">
       <div className="flex items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Set lists</h1>
-          <p className="text-sm text-muted-foreground">Songs grouped for a gathering.</p>
+          <h1 className="text-2xl font-semibold tracking-tight">{t("setlists.title")}</h1>
+          <p className="text-sm text-muted-foreground">{t("setlists.subtitle")}</p>
         </div>
         <Button size="sm" nativeButton={false} render={<Link href="/setlists/new" />}>
-          <Plus className="size-4" /> New set list
+          <Plus className="size-4" /> {t("setlists.new")}
         </Button>
       </div>
 
       {!setlists?.length ? (
         <div className="rounded-lg border border-dashed p-10 text-center text-sm text-muted-foreground">
-          No set lists yet.
+          {t("setlists.none")}
         </div>
       ) : (
         <ul className="divide-y rounded-lg border">
