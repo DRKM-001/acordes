@@ -1,13 +1,12 @@
 import Link from "next/link";
-import { Search } from "lucide-react";
 import { Container } from "@/components/container";
 import { createClient } from "@/lib/supabase/server";
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { Song } from "@/lib/types";
 import { getT } from "@/lib/i18n/server";
 import { SongFilter, type Facet } from "@/components/song-filter";
+import { SearchBox } from "@/components/search-box";
 import { Suspense } from "react";
 
 const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
@@ -45,15 +44,21 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
 
   const rows = all ?? [];
   const norm = (x: string) => x.toLowerCase();
+  // Case- and accent-insensitive ("renuevame" finds "Renuévame").
+  const fold = (x: string) =>
+    x
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase();
   // Text search + letter first (facet counts reflect these), then the facet filters.
   const base = rows.filter((s) => {
     if (letter && !s.title.toUpperCase().startsWith(letter)) return false;
     if (q) {
-      const n = norm(q);
+      const n = fold(q);
       const hit =
-        norm(s.title).includes(n) ||
-        (s.artist && norm(s.artist).includes(n)) ||
-        (s.tags ?? []).some((x) => norm(x).includes(n));
+        fold(s.title).includes(n) ||
+        (s.artist && fold(s.artist).includes(n)) ||
+        (s.tags ?? []).some((x) => fold(x).includes(n));
       if (!hit) return false;
     }
     return true;
@@ -142,22 +147,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
             total={base.length}
             shown={songs.length}
           >
-            <form className="relative w-full">
-              <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-              <Input
-                name="q"
-                defaultValue={q}
-                placeholder={t("home.search")}
-                className="h-8 pl-8 text-sm"
-              />
-              {key && <input type="hidden" name="k" value={key} />}
-              {tags.map((x) => (
-                <input key={x} type="hidden" name="tag" value={x} />
-              ))}
-              {artist && <input type="hidden" name="a" value={artist} />}
-              {capo && <input type="hidden" name="capo" value="1" />}
-              {mine && <input type="hidden" name="mine" value="1" />}
-            </form>
+            <SearchBox initial={q} placeholder={t("home.search")} />
           </SongFilter>
         </Suspense>
 
