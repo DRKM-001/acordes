@@ -32,7 +32,7 @@ export default async function PlayPage({ params, searchParams }: PageProps<"/set
   return (
     <>
       {/* content; bottom padding leaves room for the bar + home indicator */}
-      <main className="mx-auto w-full max-w-2xl flex-1 px-4 pt-5 pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
+      <main className="mx-auto w-full max-w-2xl flex-1 px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))]" style={{ paddingTop: "calc(1.25rem + env(safe-area-inset-top))" }}>
         <ChordSheet
           key={song.id}
           title={song.title}

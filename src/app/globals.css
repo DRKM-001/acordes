@@ -160,3 +160,9 @@ html.theme-fade * {
   transition-duration: 300ms;
   transition-timing-function: ease-out;
 }
+
+/* Standalone (home-screen) mode: respect notch/home-indicator insets on the sides in landscape */
+body {
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+}

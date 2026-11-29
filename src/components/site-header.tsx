@@ -13,7 +13,7 @@ export async function SiteHeader() {
   const { t } = await getT();
 
   return (
-    <header className="sticky top-0 z-40 bg-background/80 backdrop-blur">
+    <header className="sticky top-0 z-40 bg-background/80 backdrop-blur" style={{ paddingTop: "env(safe-area-inset-top)" }}>
       <div className="mx-auto flex h-14 max-w-5xl items-center gap-2 px-3 sm:gap-4 sm:px-4">
         <Link href="/" className="flex items-center gap-2 font-semibold">
           <Music2 className="size-5" />

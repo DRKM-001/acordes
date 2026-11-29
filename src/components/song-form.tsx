@@ -76,7 +76,7 @@ export function SongForm({
   const [notes, setNotes] = useState(song?.notes ?? "");
   const [moreOpen, setMoreOpen] = useState(!!(song?.scripture || song?.ccli || song?.reference_url || song?.notes));
 
-  function applyParsed(p: ParsedSong) {
+  function applyParsed(p: ParsedSong, { replace }: { replace: boolean }) {
     const fallback = p.title || firstLyricLine(p.content);
     if (fallback && !title) setTitle(fallback);
     if (p.artist && !artist) setArtist(p.artist);
@@ -90,7 +90,8 @@ export function SongForm({
         return merged.join(", ");
       });
     }
-    if (p.content) setContent((c) => (c.trim() ? `${c.trimEnd()}\n\n${p.content}` : p.content));
+    // A re-read replaces the sheet; a fresh read appends to whatever is there.
+    if (p.content) setContent((c) => (replace || !c.trim() ? p.content : `${c.trimEnd()}\n\n${p.content}`));
     if (p.scripture && !scripture) setScripture(p.scripture);
     if (p.ccli && !ccli) setCcli(p.ccli);
     if (p.reference_url && !refUrl) setRefUrl(p.reference_url);

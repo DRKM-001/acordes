@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useRef, useState } from "react";
-import { ImagePlus, Loader2, X } from "lucide-react";
+import { ImagePlus, Loader2, RefreshCw, Trash2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n/client";
@@ -33,15 +33,16 @@ async function shrink(file: File): Promise<Blob> {
   return new Promise((resolve) => canvas.toBlob((b) => resolve(b ?? file), "image/jpeg", 0.85));
 }
 
-export function SheetDropzone({ onParsed }: { onParsed: (song: ParsedSong) => void }) {
+export function SheetDropzone({ onParsed }: { onParsed: (song: ParsedSong, opts: { replace: boolean }) => void }) {
   const t = useT();
   const [files, setFiles] = useState<File[]>([]);
   const [over, setOver] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [readCount, setReadCount] = useState(0);
   const input = useRef<HTMLInputElement>(null);
 
-  const parse = useCallback(async (list: File[]) => {
+  const parse = useCallback(async (list: File[], replace = false) => {
     if (!list.length) return;
     setBusy(true);
     setError(null);
@@ -51,8 +52,8 @@ export function SheetDropzone({ onParsed }: { onParsed: (song: ParsedSong) => vo
       const res = await fetch("/api/parse-song", { method: "POST", body: fd });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Failed");
-      onParsed(data as ParsedSong);
-      setFiles([]);
+      onParsed(data as ParsedSong, { replace });
+      setReadCount((n) => n + 1);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Failed");
     } finally {
@@ -66,7 +67,8 @@ export function SheetDropzone({ onParsed }: { onParsed: (song: ParsedSong) => vo
     if (!imgs.length) return;
     setFiles(imgs);
     setError(null);
-    void parse(imgs);
+    setReadCount(0);
+    void parse(imgs, false);
   }, [parse]);
 
   return (
@@ -125,10 +127,20 @@ export function SheetDropzone({ onParsed }: { onParsed: (song: ParsedSong) => vo
         <div className="space-y-1.5">
           <p className="font-mono text-[11px] text-destructive">{error}</p>
           {files.length > 0 && (
-            <Button type="button" size="xs" variant="outline" onClick={() => void parse(files)}>
+            <Button type="button" size="xs" variant="outline" onClick={() => void parse(files, readCount > 0)}>
               {t("drop.retry")}
             </Button>
           )}
+        </div>
+      )}
+      {!busy && !error && files.length > 0 && readCount > 0 && (
+        <div className="flex gap-1.5">
+          <Button type="button" size="xs" variant="outline" className="flex-1" onClick={() => void parse(files, true)}>
+            <RefreshCw className="size-3" /> {t("drop.reread")}
+          </Button>
+          <Button type="button" size="xs" variant="ghost" className="text-muted-foreground" onClick={() => { setFiles([]); setReadCount(0); }} aria-label={t("drop.clear")}>
+            <Trash2 className="size-3" /> {t("drop.clear")}
+          </Button>
         </div>
       )}
     </div>
