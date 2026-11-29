@@ -119,9 +119,10 @@ export async function createInvite(
   } = await supabase.auth.getUser();
   const role =
     String(formData.get("role") ?? "member") === "admin" ? "admin" : "member";
-  await supabase
+  const { error } = await supabase
     .from("org_invites")
     .insert({ org_id: orgId, role, created_by: user?.id ?? null });
+  if (error) throw new Error(`Could not create invite: ${error.message}`);
   revalidatePath(`/org/${slug}`);
 }
 

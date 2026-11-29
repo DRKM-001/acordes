@@ -47,6 +47,7 @@ export default async function OrgPage({
   if (!org) notFound();
   const admin = isAdmin(org.role);
   const { t } = await getT();
+  const emailEnabled = !!process.env.RESEND_API_KEY;
   const supabase = await createClient();
   const {
     data: { user },
@@ -266,28 +267,30 @@ export default async function OrgPage({
                 })}
               </ul>
             )}
-            <form
-              action={inviteByEmail.bind(null, org.id, org.slug, org.name)}
-              className="flex flex-wrap items-center gap-2"
-            >
-              <input
-                type="email"
-                name="email"
-                required
-                placeholder={t("orgPage.emailPlaceholder")}
-                className="h-8 min-w-0 flex-1 rounded-md border bg-background px-2 font-mono text-xs"
-              />
-              <select
-                name="role"
-                className="h-8 rounded-md border bg-background px-2 font-mono text-xs"
+            {emailEnabled && (
+              <form
+                action={inviteByEmail.bind(null, org.id, org.slug, org.name)}
+                className="flex flex-wrap items-center gap-2"
               >
-                <option value="member">{t("orgPage.asMember")}</option>
-                <option value="admin">{t("orgPage.asAdmin")}</option>
-              </select>
-              <Button type="submit" size="sm">
-                {t("orgPage.sendInvite")}
-              </Button>
-            </form>
+                <input
+                  type="email"
+                  name="email"
+                  required
+                  placeholder={t("orgPage.emailPlaceholder")}
+                  className="h-8 min-w-0 flex-1 rounded-md border bg-background px-2 font-mono text-xs"
+                />
+                <select
+                  name="role"
+                  className="h-8 rounded-md border bg-background px-2 font-mono text-xs"
+                >
+                  <option value="member">{t("orgPage.asMember")}</option>
+                  <option value="admin">{t("orgPage.asAdmin")}</option>
+                </select>
+                <Button type="submit" size="sm">
+                  {t("orgPage.sendInvite")}
+                </Button>
+              </form>
+            )}
             {inviteStatus === "sent" && (
               <p className="font-mono text-xs text-muted-foreground">
                 {t("orgPage.inviteSent")} {inviteTo}
