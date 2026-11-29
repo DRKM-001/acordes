@@ -60,11 +60,16 @@
   --scale: 0.72;
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
+  overflow-x: hidden;
 }
 .print-stack .print-song {
+  flex-shrink: 0; /* never let the sheet get narrower than a real page */
   transform: scale(var(--scale));
-  transform-origin: top center;
+  transform-origin: top left;
+  /* center the scaled sheet; the layout box stays full size, so compensate below */
+  margin-left: calc((100% - var(--sheet-w) * var(--scale)) / 2);
+  margin-right: 0;
   margin-bottom: calc(var(--sheet-h) * (var(--scale) - 1) + 20px);
 }
 
