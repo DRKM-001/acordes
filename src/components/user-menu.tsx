@@ -15,6 +15,9 @@ import {
   Check,
   Building2,
   Users,
+  Music2,
+  ListMusic,
+  CalendarDays,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -81,6 +84,18 @@ function MenuItems({
         </DropdownMenuLabel>
       </DropdownMenuGroup>
       <DropdownMenuSeparator />
+      <DropdownMenuGroup className="sm:hidden">
+        <DropdownMenuItem render={<Link href="/" />}>
+          <Music2 className="size-4" /> {t("nav.songs")}
+        </DropdownMenuItem>
+        <DropdownMenuItem render={<Link href="/setlists" />}>
+          <ListMusic className="size-4" /> {t("nav.setlists")}
+        </DropdownMenuItem>
+        <DropdownMenuItem render={<Link href="/events" />}>
+          <CalendarDays className="size-4" /> {t("nav.events")}
+        </DropdownMenuItem>
+      </DropdownMenuGroup>
+      <DropdownMenuSeparator className="sm:hidden" />
       <DropdownMenuGroup>
         <DropdownMenuItem render={<Link href="/manage" />}>
           <Library className="size-4" /> {t("manager.mySongs")}
@@ -240,6 +255,19 @@ function UserDrawer({
                 </button>
               </div>
               <nav className="flex-1 overflow-y-auto py-1">
+                <Link href="/" className={row} onClick={close}>
+                  <Music2 className="size-5 text-muted-foreground" />{" "}
+                  {t("nav.songs")}
+                </Link>
+                <Link href="/setlists" className={row} onClick={close}>
+                  <ListMusic className="size-5 text-muted-foreground" />{" "}
+                  {t("nav.setlists")}
+                </Link>
+                <Link href="/events" className={row} onClick={close}>
+                  <CalendarDays className="size-5 text-muted-foreground" />{" "}
+                  {t("nav.events")}
+                </Link>
+                <div className="my-1 border-t" />
                 <Link href="/manage" className={row} onClick={close}>
                   <Library className="size-5 text-muted-foreground" />{" "}
                   {t("manager.mySongs")}

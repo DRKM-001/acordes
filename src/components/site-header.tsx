@@ -22,7 +22,7 @@ export async function SiteHeader() {
           <BrandMark className="size-6" />
           acordes
         </Link>
-        <nav className="flex items-center gap-0.5 text-sm sm:gap-1">
+        <nav className="hidden items-center gap-1 text-sm sm:flex">
           {viewer && (
             <>
               <Button variant="ghost" size="sm" nativeButton={false} render={<Link href="/" />}>{t("nav.songs")}</Button>
