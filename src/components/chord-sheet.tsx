@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { parseContent, transposeKey } from "@/lib/chords";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n/client";
+import { ChordHover } from "@/components/chord-hover";
 import { Minus, Pencil, Plus, RotateCcw } from "lucide-react";
 
 export function ChordSheet({
@@ -99,7 +100,7 @@ export function ChordSheet({
               {line.tokens.map((t, j) => (
                 <span key={j} className="inline-flex flex-col">
                   {hasChords && (
-                    <span className="h-4 leading-4 font-bold text-chord">{t.chord ?? ""}</span>
+                    <span className="h-4 leading-4 font-bold text-chord">{t.chord ? <ChordHover chord={t.chord} /> : ""}</span>
                   )}
                   <span>{t.text || (t.chord ? " " : "")}</span>
                 </span>

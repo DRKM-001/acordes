@@ -2,6 +2,7 @@
 
 import { parseContent } from "@/lib/chords";
 import { useT } from "@/lib/i18n/client";
+import { ChordHover } from "@/components/chord-hover";
 
 // Subtle paper grain (SVG noise), tiled.
 const GRAIN =
@@ -88,7 +89,7 @@ export function ChordPaper({
                 <div key={i} className="flex flex-wrap whitespace-pre">
                   {line.tokens.map((t, j) => (
                     <span key={j} className="inline-flex flex-col">
-                      {hasChords && <span className="h-5 leading-5 font-bold text-chord">{t.chord ?? ""}</span>}
+                      {hasChords && <span className="h-5 leading-5 font-bold text-chord">{t.chord ? <ChordHover chord={t.chord} /> : ""}</span>}
                       <span>{t.text || (t.chord ? " " : "")}</span>
                     </span>
                   ))}
