@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useState, useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import {
   Library,
   ListChecks,
@@ -152,88 +153,90 @@ function UserDrawer({
       >
         <UserAvatar viewer={viewer} className="size-7" />
       </Button>
-      {open && (
-        <>
-          <button
-            type="button"
-            aria-label={t("filter.close")}
-            onClick={() => setOpen(false)}
-            className="fixed inset-0 z-40 bg-black/40 backdrop-blur-[2px]"
-          />
-          <aside
-            role="dialog"
-            aria-modal="true"
-            className={cn(
-              "fixed inset-y-0 right-0 z-50 flex w-[82vw] max-w-xs flex-col border-l bg-background shadow-2xl",
-              "animate-drawer-in",
-            )}
-            style={{
-              paddingTop: "env(safe-area-inset-top)",
-              paddingBottom: "env(safe-area-inset-bottom)",
-            }}
-          >
-            <div className="flex items-center gap-3 px-4 py-4">
-              <UserAvatar viewer={viewer} className="size-10" />
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-sm font-medium">
-                  {viewer.name}
-                </div>
-                {viewer.email && (
-                  <div className="truncate text-xs text-muted-foreground">
-                    {viewer.email}
+      {open &&
+        createPortal(
+          <>
+            <button
+              type="button"
+              aria-label={t("filter.close")}
+              onClick={() => setOpen(false)}
+              className="fixed inset-0 z-40 bg-black/40 backdrop-blur-[2px]"
+            />
+            <aside
+              role="dialog"
+              aria-modal="true"
+              className={cn(
+                "fixed inset-y-0 right-0 z-50 flex w-[82vw] max-w-xs flex-col border-l bg-background shadow-2xl",
+                "animate-drawer-in",
+              )}
+              style={{
+                paddingTop: "env(safe-area-inset-top)",
+                paddingBottom: "env(safe-area-inset-bottom)",
+              }}
+            >
+              <div className="flex items-center gap-3 px-4 py-4">
+                <UserAvatar viewer={viewer} className="size-10" />
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-sm font-medium">
+                    {viewer.name}
                   </div>
-                )}
+                  {viewer.email && (
+                    <div className="truncate text-xs text-muted-foreground">
+                      {viewer.email}
+                    </div>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setOpen(false)}
+                  aria-label={t("filter.close")}
+                  className="-mr-1 p-1 text-muted-foreground"
+                >
+                  <X className="size-5" />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                aria-label={t("filter.close")}
-                className="-mr-1 p-1 text-muted-foreground"
-              >
-                <X className="size-5" />
-              </button>
-            </div>
-            <nav className="flex-1 overflow-y-auto py-1">
-              <Link href="/manage" className={row} onClick={close}>
-                <Library className="size-5 text-muted-foreground" />{" "}
-                {t("manager.mySongs")}
-              </Link>
-              <Link href="/manage/setlists" className={row} onClick={close}>
-                <ListChecks className="size-5 text-muted-foreground" />{" "}
-                {t("manager.mySetlists")}
-              </Link>
-              <div className="my-1 border-t" />
-              <Link href="/songs/new" className={row} onClick={close}>
-                <Plus className="size-5 text-muted-foreground" />{" "}
-                {t("manager.addSong")}
-              </Link>
-              <Link href="/setlists/new" className={row} onClick={close}>
-                <ListPlus className="size-5 text-muted-foreground" />{" "}
-                {t("manager.newSetlist")}
-              </Link>
-              <div className="my-1 border-t" />
-              <div className="px-2 py-1 [&_.text-sm]:text-[15px] [&>div>div]:h-12 [&>div>div]:px-2">
-                <PrefsRows />
+              <nav className="flex-1 overflow-y-auto py-1">
+                <Link href="/manage" className={row} onClick={close}>
+                  <Library className="size-5 text-muted-foreground" />{" "}
+                  {t("manager.mySongs")}
+                </Link>
+                <Link href="/manage/setlists" className={row} onClick={close}>
+                  <ListChecks className="size-5 text-muted-foreground" />{" "}
+                  {t("manager.mySetlists")}
+                </Link>
+                <div className="my-1 border-t" />
+                <Link href="/songs/new" className={row} onClick={close}>
+                  <Plus className="size-5 text-muted-foreground" />{" "}
+                  {t("manager.addSong")}
+                </Link>
+                <Link href="/setlists/new" className={row} onClick={close}>
+                  <ListPlus className="size-5 text-muted-foreground" />{" "}
+                  {t("manager.newSetlist")}
+                </Link>
+                <div className="my-1 border-t" />
+                <div className="px-2 py-1 [&_.text-sm]:text-[15px] [&>div>div]:h-12 [&>div>div]:px-2">
+                  <PrefsRows />
+                </div>
+                <div className="my-1 border-t" />
+                <Link href="/manage/settings" className={row} onClick={close}>
+                  <Settings className="size-5 text-muted-foreground" />{" "}
+                  {t("manager.settings")}
+                </Link>
+              </nav>
+              <div className="border-t">
+                <button
+                  type="button"
+                  onClick={() => void signOut()}
+                  className={cn(row, "w-full")}
+                >
+                  <LogOut className="size-5 text-muted-foreground" />{" "}
+                  {t("manager.signOut")}
+                </button>
               </div>
-              <div className="my-1 border-t" />
-              <Link href="/manage/settings" className={row} onClick={close}>
-                <Settings className="size-5 text-muted-foreground" />{" "}
-                {t("manager.settings")}
-              </Link>
-            </nav>
-            <div className="border-t">
-              <button
-                type="button"
-                onClick={() => void signOut()}
-                className={cn(row, "w-full")}
-              >
-                <LogOut className="size-5 text-muted-foreground" />{" "}
-                {t("manager.signOut")}
-              </button>
-            </div>
-          </aside>
-        </>
-      )}
+            </aside>
+          </>,
+          document.body,
+        )}
     </>
   );
 }
