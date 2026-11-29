@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { LayoutDashboard, LogOut, Settings, ChevronsUpDownIcon } from "lucide-react";
+import { Library, ListChecks, Plus, ListPlus, LogOut, Settings, ChevronsUpDownIcon } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -38,8 +38,23 @@ function MenuItems({ viewer, signOut }: { viewer: Viewer; signOut: () => Promise
       <DropdownMenuSeparator />
       <DropdownMenuGroup>
         <DropdownMenuItem render={<Link href="/manage" />}>
-          <LayoutDashboard className="size-4" /> {t("manager.manageSongs")}
+          <Library className="size-4" /> {t("manager.mySongs")}
         </DropdownMenuItem>
+        <DropdownMenuItem render={<Link href="/manage/setlists" />}>
+          <ListChecks className="size-4" /> {t("manager.mySetlists")}
+        </DropdownMenuItem>
+      </DropdownMenuGroup>
+      <DropdownMenuSeparator />
+      <DropdownMenuGroup>
+        <DropdownMenuItem render={<Link href="/songs/new" />}>
+          <Plus className="size-4" /> {t("manager.addSong")}
+        </DropdownMenuItem>
+        <DropdownMenuItem render={<Link href="/setlists/new" />}>
+          <ListPlus className="size-4" /> {t("manager.newSetlist")}
+        </DropdownMenuItem>
+      </DropdownMenuGroup>
+      <DropdownMenuSeparator />
+      <DropdownMenuGroup>
         <DropdownMenuItem render={<Link href="/manage/settings" />}>
           <Settings className="size-4" /> {t("manager.settings")}
         </DropdownMenuItem>
