@@ -61,7 +61,7 @@ export async function POST(req: Request) {
     },
     body: JSON.stringify({
       model: MODEL,
-      max_tokens: 4096,
+      max_tokens: 16000,
       system: SYSTEM,
       messages: [
         {
@@ -80,14 +80,22 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: `Model request failed (${res.status})`, detail: detail.slice(0, 300) }, { status: 502 });
   }
 
-  const data = (await res.json()) as { content?: { type: string; text?: string }[] };
+  const data = (await res.json()) as { content?: { type: string; text?: string }[]; stop_reason?: string };
   const text = (data.content ?? []).filter((c) => c.type === "text").map((c) => c.text ?? "").join("\n").trim();
+
+  if (data.stop_reason === "max_tokens") {
+    return NextResponse.json({ error: "The sheet is too long to read in one go — try fewer pages at a time" }, { status: 422 });
+  }
 
   // Pull the JSON object out even if the model wrapped it in a code fence.
   const match = text.match(/\{[\s\S]*\}/);
-  if (!match) return NextResponse.json({ error: "Could not read the sheet", raw: text.slice(0, 500) }, { status: 422 });
+  if (!match) {
+    // The model answered in prose (blurry photo, not a chord sheet, …) — pass its reason along.
+    const why = text.replace(/\s+/g, " ").slice(0, 160);
+    return NextResponse.json({ error: why ? `Could not read the sheet: ${why}` : "Could not read the sheet" }, { status: 422 });
+  }
   try {
-    const parsed = JSON.parse(match[0]) as {
+    const parsed = parseLoose(match[0]) as {
       title?: string | null; artist?: string | null; key?: string | null; capo?: number | null; tempo?: number | null;
       tags?: unknown; content?: string; inferred?: unknown; scripture?: string | null; ccli?: string | number | null;
     };
@@ -109,6 +117,28 @@ export async function POST(req: Request) {
       inferred,
     });
   } catch {
-    return NextResponse.json({ error: "Could not read the sheet", raw: text.slice(0, 500) }, { status: 422 });
+    return NextResponse.json({ error: "Could not read the sheet (bad JSON from the model) — try Read again" }, { status: 422 });
+  }
+}
+
+/** JSON.parse with a fallback that escapes raw newlines/tabs inside strings (a common model slip). */
+function parseLoose(src: string): unknown {
+  try {
+    return JSON.parse(src);
+  } catch {
+    let out = "";
+    let inStr = false;
+    for (let i = 0; i < src.length; i++) {
+      const c = src[i];
+      if (inStr) {
+        if (c === "\\") { out += c + (src[++i] ?? ""); continue; }
+        if (c === '"') inStr = false;
+        else if (c === "\n") { out += "\\n"; continue; }
+        else if (c === "\t") { out += "\\t"; continue; }
+        else if (c === "\r") { continue; }
+      } else if (c === '"') inStr = true;
+      out += c;
+    }
+    return JSON.parse(out);
   }
 }
