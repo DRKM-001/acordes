@@ -11,6 +11,8 @@
   "observability": { "enabled": true },
   // Custom domain (zone lives in this same Cloudflare account). Wrangler/Workers Builds
   // creates the DNS records + certificate on deploy. www redirects to the apex in proxy.ts.
+  // Keep the workers.dev URL alive so old links 308-redirect to acordes.io (proxy.ts).
+  "workers_dev": true,
   "routes": [
     { "pattern": "acordes.io", "custom_domain": true },
     { "pattern": "www.acordes.io", "custom_domain": true }
