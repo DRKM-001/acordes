@@ -1,14 +1,13 @@
 import Link from "next/link";
-import { Music2, LayoutDashboard, LogIn } from "lucide-react";
+import { Music2, LogIn } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { createClient } from "@/lib/supabase/server";
+import { UserMenu } from "@/components/user-menu";
+import { getViewer } from "@/lib/profile";
+import { signOut } from "@/app/auth/actions";
 
 export async function SiteHeader() {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const viewer = await getViewer();
 
   return (
     <header className="sticky top-0 z-40 bg-background/80 backdrop-blur">
@@ -21,17 +20,15 @@ export async function SiteHeader() {
           <Button variant="ghost" size="sm" nativeButton={false} render={<Link href="/" />}>Songs</Button>
           <Button variant="ghost" size="sm" nativeButton={false} render={<Link href="/setlists" />}>Set lists</Button>
         </nav>
-        <div className="ml-auto flex items-center gap-1">
-          {user ? (
-            <Button size="sm" nativeButton={false} render={<Link href="/manage" />}>
-              <LayoutDashboard className="size-4" /> Manage
-            </Button>
+        <div className="ml-auto flex items-center gap-2">
+          <ThemeToggle />
+          {viewer ? (
+            <UserMenu viewer={viewer} signOut={signOut} />
           ) : (
             <Button variant="outline" size="sm" nativeButton={false} render={<Link href="/login" />}>
               <LogIn className="size-4" /> Sign in
             </Button>
           )}
-          <ThemeToggle />
         </div>
       </div>
     </header>

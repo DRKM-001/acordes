@@ -3,8 +3,9 @@
 import * as React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ListMusicIcon, Music2Icon, PlusIcon, LibraryIcon, ListPlusIcon, ListChecksIcon, ExternalLinkIcon } from "lucide-react";
+import { ListMusicIcon, Music2Icon, PlusIcon, LibraryIcon, ListPlusIcon, ListChecksIcon, ExternalLinkIcon, SettingsIcon } from "lucide-react";
 import { NavUser } from "@/components/nav-user";
+import type { Viewer } from "@/lib/viewer";
 import {
   Sidebar,
   SidebarContent,
@@ -19,11 +20,11 @@ import {
 } from "@/components/ui/sidebar";
 
 export function AppSidebar({
-  email,
+  viewer,
   signOut,
   ...props
 }: React.ComponentProps<typeof Sidebar> & {
-  email: string | null;
+  viewer: Viewer | null;
   signOut: () => Promise<void>;
 }) {
   const pathname = usePathname();
@@ -88,6 +89,11 @@ export function AppSidebar({
           <SidebarGroupContent>
             <SidebarMenu>
               <SidebarMenuItem>
+                <SidebarMenuButton isActive={pathname === "/manage/settings"} render={<Link href="/manage/settings" />}>
+                  <SettingsIcon /> <span>Settings</span>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+              <SidebarMenuItem>
                 <SidebarMenuButton render={<Link href="/" />}>
                   <ExternalLinkIcon /> <span>All songs</span>
                 </SidebarMenuButton>
@@ -103,7 +109,7 @@ export function AppSidebar({
       </SidebarContent>
 
       <SidebarFooter>
-        <NavUser email={email} signOut={signOut} />
+        <NavUser viewer={viewer} signOut={signOut} />
       </SidebarFooter>
     </Sidebar>
   );

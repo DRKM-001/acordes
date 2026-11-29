@@ -14,6 +14,7 @@ import { Fragment } from "react";
 function crumbs(pathname: string): { label: string; href?: string }[] {
   if (pathname === "/manage") return [{ label: "My songs" }];
   if (pathname === "/manage/setlists") return [{ label: "My set lists" }];
+  if (pathname === "/manage/settings") return [{ label: "Settings" }];
   if (pathname === "/songs/new") return [{ label: "My songs", href: "/manage" }, { label: "Add song" }];
   if (/^\/songs\/[^/]+\/edit$/.test(pathname)) return [{ label: "My songs", href: "/manage" }, { label: "Edit song" }];
   if (pathname === "/setlists/new") return [{ label: "My set lists", href: "/manage/setlists" }, { label: "New set list" }];

@@ -4,19 +4,16 @@ import { Breadcrumbs } from "@/components/breadcrumbs";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Separator } from "@/components/ui/separator";
 import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
-import { createClient } from "@/lib/supabase/server";
+import { getViewer } from "@/lib/profile";
 import { signOut } from "@/app/auth/actions";
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) redirect("/login?next=/manage");
+  const viewer = await getViewer();
+  if (!viewer) redirect("/login?next=/manage");
 
   return (
     <SidebarProvider>
-      <AppSidebar email={user.email ?? null} signOut={signOut} />
+      <AppSidebar viewer={viewer} signOut={signOut} />
       <SidebarInset className="min-w-0">
         <header className="flex h-14 shrink-0 items-center gap-2 border-b">
           <div className="flex w-full items-center gap-2 px-4">
