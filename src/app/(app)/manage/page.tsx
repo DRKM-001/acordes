@@ -36,6 +36,9 @@ export default async function MySongsPage({ searchParams }: PageProps<"/manage">
           <p className="font-mono text-xs text-muted-foreground">{t(songs?.length === 1 ? "mySongs.count" : "mySongs.countPlural", { n: songs?.length ?? 0 })}</p>
         </div>
         <div className="flex items-center gap-2">
+          <Button variant="ghost" size="sm" className="text-muted-foreground" nativeButton={false} render={<Link href="/manage/duplicates" />}>
+            {t("manager.duplicates")}
+          </Button>
           <form className="relative w-56">
             <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
             <Input name="q" defaultValue={q} placeholder={t("mySongs.search")} className="h-8 pl-8 text-sm" />
