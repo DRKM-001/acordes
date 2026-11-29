@@ -22,26 +22,23 @@ export function ChordSheet({
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-sm text-muted-foreground">Transpose</span>
-        <Button variant="outline" size="icon" onClick={() => setSemitones((s) => s - 1)} aria-label="Down a semitone">
-          <Minus className="size-4" />
+      <div className="flex items-center justify-end gap-1.5 text-sm text-muted-foreground">
+        {!!capo && <span className="mr-2">Capo <strong className="text-foreground">{capo}</strong></span>}
+        <span>Key</span>
+        <Button variant="ghost" size="icon-xs" onClick={() => setSemitones((s) => s - 1)} aria-label="Transpose down">
+          <Minus className="size-3" />
         </Button>
-        <Badge variant="secondary" className="min-w-10 justify-center font-mono">
-          {semitones > 0 ? `+${semitones}` : semitones}
+        <Badge variant={semitones ? "default" : "secondary"} className="min-w-8 justify-center font-mono">
+          {shownKey ?? (semitones > 0 ? `+${semitones}` : semitones)}
         </Badge>
-        <Button variant="outline" size="icon" onClick={() => setSemitones((s) => s + 1)} aria-label="Up a semitone">
-          <Plus className="size-4" />
+        <Button variant="ghost" size="icon-xs" onClick={() => setSemitones((s) => s + 1)} aria-label="Transpose up">
+          <Plus className="size-3" />
         </Button>
         {semitones !== 0 && (
-          <Button variant="ghost" size="sm" onClick={() => setSemitones(0)}>
-            <RotateCcw className="size-4" /> Reset
+          <Button variant="ghost" size="icon-xs" onClick={() => setSemitones(0)} aria-label="Reset key">
+            <RotateCcw className="size-3" />
           </Button>
         )}
-        <div className="ml-auto flex items-center gap-2 text-sm text-muted-foreground">
-          {shownKey && <span>Key <strong className="text-foreground">{shownKey}</strong></span>}
-          {!!capo && <span>Capo <strong className="text-foreground">{capo}</strong></span>}
-        </div>
       </div>
 
       <div className="font-mono text-[13px] leading-6">
