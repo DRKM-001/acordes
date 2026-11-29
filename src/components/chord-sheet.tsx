@@ -84,7 +84,7 @@ export function ChordSheet({
                 size="icon-sm"
                 className="text-muted-foreground hover:text-foreground"
                 nativeButton={false}
-                render={<a href={`${sharePath}/print?auto=1${shownKey ? `&key=${encodeURIComponent(shownKey)}` : ""}`} target="_blank" rel="noopener" />}
+                render={<a href={`${sharePath}/print${shownKey ? `?key=${encodeURIComponent(shownKey)}` : ""}`} target="_blank" rel="noopener" />}
                 aria-label={t("print.button")}
                 title={t("print.save")}
               >

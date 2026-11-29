@@ -164,7 +164,7 @@ export default async function SetlistPage({
                 size="icon-sm"
                 className="text-muted-foreground hover:text-foreground"
                 nativeButton={false}
-                render={<a href={`/setlists/${id}/print?auto=1`} target="_blank" rel="noopener" />}
+                render={<a href={`/setlists/${id}/print`} target="_blank" rel="noopener" />}
                 aria-label={t("print.button")}
                 title={t("print.save")}
               >

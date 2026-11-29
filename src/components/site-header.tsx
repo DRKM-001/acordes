@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Music2, LogIn, Plus } from "lucide-react";
+import { LogIn, Plus } from "lucide-react";
+import { BrandMark } from "@/components/brand-mark";
 import { Button } from "@/components/ui/button";
 import { UserMenu } from "@/components/user-menu";
 import { getViewer } from "@/lib/profile";
@@ -18,7 +19,7 @@ export async function SiteHeader() {
     <header className="sticky top-0 z-40 bg-background/80 backdrop-blur" style={{ paddingTop: "env(safe-area-inset-top)" }}>
       <div className="mx-auto flex h-14 max-w-5xl items-center gap-2 px-3 sm:gap-4 sm:px-4">
         <Link href="/" className="flex items-center gap-2 font-semibold">
-          <Music2 className="size-5" />
+          <BrandMark className="size-6" />
           acordes
         </Link>
         <nav className="flex items-center gap-0.5 text-sm sm:gap-1">
