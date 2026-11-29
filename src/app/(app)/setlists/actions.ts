@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { getCurrentOrg } from "@/lib/org/server";
 
 export async function createSetlist(formData: FormData) {
   const supabase = await createClient();
@@ -14,9 +15,12 @@ export async function createSetlist(formData: FormData) {
   const event_date = String(formData.get("event_date") ?? "").trim() || null;
   const notes = String(formData.get("notes") ?? "").trim() || null;
 
+  const org = await getCurrentOrg();
+  if (!org) redirect("/orgs/new?error=Create+or+join+an+organization+first");
+
   const { data, error } = await supabase
     .from("setlists")
-    .insert({ name, event_date, notes, created_by: user.id })
+    .insert({ name, event_date, notes, created_by: user.id, org_id: org.id })
     .select("id")
     .single();
   if (error) redirect(`/setlists/new?error=${encodeURIComponent(error.message)}`);

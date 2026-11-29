@@ -12,6 +12,9 @@ import {
   Settings,
   ChevronsUpDownIcon,
   X,
+  Check,
+  Building2,
+  Users,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -26,6 +29,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { initials, type Viewer } from "@/lib/viewer";
+import type { Organization, OrgRole } from "@/lib/types";
+import { switchOrg } from "@/lib/org/actions";
 import { useT } from "@/lib/i18n/client";
 import { PrefsRows } from "@/components/prefs-rows";
 
@@ -48,12 +53,19 @@ export function UserAvatar({
   );
 }
 
+export type OrgCtx = {
+  orgs: (Organization & { role: OrgRole })[];
+  current: (Organization & { role: OrgRole }) | null;
+};
+
 function MenuItems({
   viewer,
   signOut,
+  org,
 }: {
   viewer: Viewer;
   signOut: () => Promise<void>;
+  org?: OrgCtx;
 }) {
   const t = useT();
   return (
@@ -78,6 +90,36 @@ function MenuItems({
         </DropdownMenuItem>
       </DropdownMenuGroup>
       <DropdownMenuSeparator />
+      {org && (
+        <>
+          <DropdownMenuGroup>
+            <DropdownMenuLabel className="font-mono text-[10px] tracking-wider text-muted-foreground uppercase">
+              {t("org.label")}
+            </DropdownMenuLabel>
+            {org.orgs.map((o) => (
+              <DropdownMenuItem
+                key={o.id}
+                onClick={() => void switchOrg(o.slug)}
+              >
+                <Building2 className="size-4" />
+                <span className="flex-1 truncate">{o.name}</span>
+                {org.current?.id === o.id && <Check className="size-4" />}
+              </DropdownMenuItem>
+            ))}
+            {org.current && (
+              <DropdownMenuItem
+                render={<Link href={`/orgs/${org.current.slug}`} />}
+              >
+                <Users className="size-4" /> {t("org.members")}
+              </DropdownMenuItem>
+            )}
+            <DropdownMenuItem render={<Link href="/orgs/new" />}>
+              <Plus className="size-4" /> {t("org.new")}
+            </DropdownMenuItem>
+          </DropdownMenuGroup>
+          <DropdownMenuSeparator />
+        </>
+      )}
       <DropdownMenuGroup>
         <DropdownMenuItem render={<Link href="/songs/new" />}>
           <Plus className="size-4" /> {t("manager.addSong")}
@@ -122,9 +164,11 @@ function useIsMobile() {
 function UserDrawer({
   viewer,
   signOut,
+  org,
 }: {
   viewer: Viewer;
   signOut: () => Promise<void>;
+  org?: OrgCtx;
 }) {
   const t = useT();
   const [open, setOpen] = useState(false);
@@ -204,6 +248,45 @@ function UserDrawer({
                   <ListChecks className="size-5 text-muted-foreground" />{" "}
                   {t("manager.mySetlists")}
                 </Link>
+                {org && (
+                  <>
+                    <div className="my-1 border-t" />
+                    <div className="px-4 pt-2 pb-1 font-mono text-[10px] tracking-wider text-muted-foreground uppercase">
+                      {t("org.label")}
+                    </div>
+                    {org.orgs.map((o) => (
+                      <button
+                        key={o.id}
+                        type="button"
+                        onClick={() => {
+                          close();
+                          void switchOrg(o.slug);
+                        }}
+                        className={cn(row, "w-full text-left")}
+                      >
+                        <Building2 className="size-5 text-muted-foreground" />
+                        <span className="flex-1 truncate">{o.name}</span>
+                        {org.current?.id === o.id && (
+                          <Check className="size-4" />
+                        )}
+                      </button>
+                    ))}
+                    {org.current && (
+                      <Link
+                        href={`/orgs/${org.current.slug}`}
+                        className={row}
+                        onClick={close}
+                      >
+                        <Users className="size-5 text-muted-foreground" />{" "}
+                        {t("org.members")}
+                      </Link>
+                    )}
+                    <Link href="/orgs/new" className={row} onClick={close}>
+                      <Plus className="size-5 text-muted-foreground" />{" "}
+                      {t("org.new")}
+                    </Link>
+                  </>
+                )}
                 <div className="my-1 border-t" />
                 <Link href="/songs/new" className={row} onClick={close}>
                   <Plus className="size-5 text-muted-foreground" />{" "}
@@ -245,13 +328,15 @@ function UserDrawer({
 export function UserMenu({
   viewer,
   signOut,
+  org,
 }: {
   viewer: Viewer;
   signOut: () => Promise<void>;
+  org?: OrgCtx;
 }) {
   const t = useT();
   const mobile = useIsMobile();
-  if (mobile) return <UserDrawer viewer={viewer} signOut={signOut} />;
+  if (mobile) return <UserDrawer viewer={viewer} signOut={signOut} org={org} />;
   return (
     <DropdownMenu>
       <DropdownMenuTrigger
@@ -266,8 +351,8 @@ export function UserMenu({
       >
         <UserAvatar viewer={viewer} className="size-7" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-56">
-        <MenuItems viewer={viewer} signOut={signOut} />
+      <DropdownMenuContent align="end" className="w-60">
+        <MenuItems viewer={viewer} signOut={signOut} org={org} />
       </DropdownMenuContent>
     </DropdownMenu>
   );

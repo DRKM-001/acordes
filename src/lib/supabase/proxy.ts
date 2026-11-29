@@ -32,6 +32,8 @@ export async function updateSession(request: NextRequest) {
   const needsAuth =
     path === "/songs/new" ||
     path.startsWith("/manage") ||
+    path.startsWith("/orgs") ||
+    path.startsWith("/join") ||
     path === "/setlists/new" ||
     /^\/songs\/[^/]+\/edit$/.test(path);
 

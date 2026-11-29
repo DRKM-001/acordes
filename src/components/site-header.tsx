@@ -3,6 +3,7 @@ import { Music2, LogIn, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { UserMenu } from "@/components/user-menu";
 import { getViewer } from "@/lib/profile";
+import { getMyOrgs, getCurrentOrg } from "@/lib/org/server";
 import { signOut } from "@/app/auth/actions";
 import { getT } from "@/lib/i18n/server";
 import { PrefsMenu } from "@/components/prefs-menu";
@@ -10,6 +11,8 @@ import { PrefsMenu } from "@/components/prefs-menu";
 export async function SiteHeader() {
   const viewer = await getViewer();
   const { t } = await getT();
+  const orgs = viewer ? await getMyOrgs() : [];
+  const current = viewer ? await getCurrentOrg(orgs) : null;
 
   return (
     <header className="sticky top-0 z-40 bg-background/80 backdrop-blur" style={{ paddingTop: "env(safe-area-inset-top)" }}>
@@ -28,7 +31,7 @@ export async function SiteHeader() {
               <Button variant="outline" size="sm" className="h-8 gap-1 px-2.5" nativeButton={false} render={<Link href="/songs/new" />}>
                 <Plus className="size-4" /> {t("nav.add")}
               </Button>
-              <UserMenu viewer={viewer} signOut={signOut} />
+              <UserMenu viewer={viewer} signOut={signOut} org={{ orgs, current }} />
             </>
           ) : (
             <>

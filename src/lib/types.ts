@@ -17,8 +17,40 @@ export type Song = {
   updated_at: string;
 };
 
+export type OrgRole = "owner" | "admin" | "member";
+
+export type Organization = {
+  id: string;
+  slug: string;
+  name: string;
+  avatar_url: string | null;
+  is_personal: boolean;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type OrgMember = {
+  org_id: string;
+  user_id: string;
+  role: OrgRole;
+  created_at: string;
+};
+
+export type OrgInvite = {
+  token: string;
+  org_id: string;
+  role: "admin" | "member";
+  created_by: string | null;
+  expires_at: string;
+  revoked: boolean;
+  uses: number;
+  created_at: string;
+};
+
 export type Setlist = {
   id: string;
+  org_id: string | null;
   name: string;
   event_date: string | null;
   notes: string | null;
