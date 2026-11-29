@@ -10,6 +10,17 @@ export function PrintTrigger({ backHref }: { backHref?: string }) {
   const t = useT();
   const sp = useSearchParams();
   const auto = sp.get("auto") === "1";
+  // Scale the letter-size sheets to fit the viewport (phones get a whole small page, desktops ~72%).
+  useEffect(() => {
+    const SHEET_W = 8.5 * 96;
+    const apply = () => {
+      const fit = (window.innerWidth - 24) / SHEET_W;
+      document.querySelector<HTMLElement>(".print-stack")?.style.setProperty("--scale", String(Math.min(0.72, fit)));
+    };
+    apply();
+    window.addEventListener("resize", apply);
+    return () => window.removeEventListener("resize", apply);
+  }, []);
   useEffect(() => {
     if (!auto) return;
     const id = window.setTimeout(() => window.print(), 350);

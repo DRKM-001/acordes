@@ -1,9 +1,8 @@
 import { parseContent, transposeKey } from "@/lib/chords";
 import type { Song } from "@/lib/types";
-import QRCode from "qrcode";
 
 /** Paper rendering of one song: chords above lyrics, section labels, header. Server component, no interactivity. */
-export async function PrintSheet({
+export function PrintSheet({
   song,
   semitones = 0,
   number,
@@ -22,12 +21,6 @@ export async function PrintSheet({
   /** Text under/next to the QR (defaults to the URL without protocol). */
   footer?: string;
 }) {
-  const qr = await QRCode.toString(url, {
-    type: "svg",
-    margin: 0,
-    errorCorrectionLevel: "M",
-    color: { dark: "#1a1916", light: "#0000" },
-  });
   const footerText = footer ?? url.replace(/^https?:\/\//, "");
   const lines = parseContent(song.content, semitones);
   const key = transposeKey(song.key, semitones);
@@ -110,10 +103,7 @@ export async function PrintSheet({
       </div>
       <footer className="print-footer">
         <span className="wordmark">♪ acordes.io/canciones</span>
-        <span className="print-qr-wrap">
-          <span className="print-footer-text">{footerText}</span>
-          <span className="print-qr" dangerouslySetInnerHTML={{ __html: qr }} />
-        </span>
+        <span>{footerText}</span>
       </footer>
     </section>
   );
