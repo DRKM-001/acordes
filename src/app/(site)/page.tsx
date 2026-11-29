@@ -1,63 +1,102 @@
-import { Container } from "@/components/container";
 import Link from "next/link";
 import { Search } from "lucide-react";
+import { Container } from "@/components/container";
 import { createClient } from "@/lib/supabase/server";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import type { Song } from "@/lib/types";
+
+const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 
 export default async function HomePage({ searchParams }: PageProps<"/">) {
   const sp = await searchParams;
   const q = typeof sp.q === "string" ? sp.q.trim() : "";
+  const letter = typeof sp.l === "string" && /^[A-Z]$/i.test(sp.l) ? sp.l.toUpperCase() : "";
 
   const supabase = await createClient();
   let query = supabase
     .from("songs")
     .select("id, title, artist, key, capo, tags")
     .order("title", { ascending: true })
-    .limit(200);
-  if (q) query = query.or(`title.ilike.%${q}%,artist.ilike.%${q}%`);
+    .limit(500);
+  if (q) query = query.or(`title.ilike.%${q}%,artist.ilike.%${q}%,tags.cs.{${q}}`);
+  if (letter) query = query.ilike("title", `${letter}%`);
   const { data: songs } = await query.returns<Pick<Song, "id" | "title" | "artist" | "key" | "capo" | "tags">[]>();
 
-  return (
-    <Container>
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Songs</h1>
-          <p className="text-sm text-muted-foreground">Every chord sheet in one place.</p>
-        </div>
-        <form className="relative w-full sm:w-72">
-          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
-          <Input name="q" defaultValue={q} placeholder="Search title or artist" className="pl-8" />
-        </form>
-      </div>
+  const href = (l: string) => (l ? `/?l=${l}` : "/");
 
-      {!songs?.length ? (
-        <div className="rounded-lg border border-dashed p-10 text-center text-sm text-muted-foreground">
-          {q ? "No songs match that search." : "No songs yet."}{" "}
-          <Button variant="link" className="px-1" nativeButton={false} render={<Link href="/songs/new" />}>Add the first one</Button>
+  return (
+    <Container className="max-w-4xl">
+      <div className="space-y-5">
+        <div className="flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight">Songs</h1>
+            <p className="text-sm text-muted-foreground">Every chord sheet in one place.</p>
+          </div>
+          <form className="relative w-full sm:w-64">
+            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input name="q" defaultValue={q} placeholder="Search title, artist, tag" className="h-8 pl-8 text-sm" />
+          </form>
         </div>
-      ) : (
-        <ul className="divide-y rounded-lg border">
-          {songs.map((s) => (
-            <li key={s.id}>
-              <Link href={`/songs/${s.id}`} className="flex items-center gap-4 px-4 py-3 transition-colors hover:bg-muted/50">
-                <div className="min-w-0 flex-1">
-                  <div className="truncate font-medium">{s.title}</div>
-                  {s.artist && <div className="truncate text-sm text-muted-foreground">{s.artist}</div>}
-                </div>
-                <div className="flex shrink-0 items-center gap-1.5">
-                  {s.key && <Badge variant="secondary" className="font-mono">{s.key}</Badge>}
-                  {!!s.capo && <Badge variant="outline">capo {s.capo}</Badge>}
-                </div>
-              </Link>
-            </li>
+
+        {/* A–Z chooser */}
+        <nav aria-label="Filter by first letter" className="flex flex-wrap gap-0.5 font-mono text-xs">
+          <Link
+            href="/"
+            className={cn(
+              "rounded px-1.5 py-0.5 hover:bg-muted hover:text-foreground",
+              !letter && !q ? "bg-foreground text-background hover:bg-foreground hover:text-background" : "text-muted-foreground"
+            )}
+          >
+            All
+          </Link>
+          {LETTERS.map((l) => (
+            <Link
+              key={l}
+              href={href(l)}
+              className={cn(
+                "w-6 rounded py-0.5 text-center hover:bg-muted hover:text-foreground",
+                letter === l ? "bg-foreground text-background hover:bg-foreground hover:text-background" : "text-muted-foreground"
+              )}
+            >
+              {l}
+            </Link>
           ))}
-        </ul>
-      )}
-    </div>
+        </nav>
+
+        {!songs?.length ? (
+          <div className="rounded-lg border border-dashed p-10 text-center font-mono text-xs text-muted-foreground">
+            {q || letter ? "No songs match." : "No songs yet."}{" "}
+            {!q && !letter && (
+              <Button variant="link" size="xs" className="px-1" nativeButton={false} render={<Link href="/songs/new" />}>
+                Add the first one
+              </Button>
+            )}
+          </div>
+        ) : (
+          <ol className="divide-y font-mono text-[13px]">
+            {songs.map((s, i) => (
+              <li key={s.id}>
+                <Link
+                  href={`/songs/${s.id}`}
+                  className="flex items-baseline gap-3 px-2 py-1.5 transition-colors hover:bg-muted/50"
+                >
+                  <span className="w-6 shrink-0 text-right text-muted-foreground/60 tabular-nums">{i + 1}</span>
+                  <span className="min-w-0 flex-1 truncate">
+                    <span className="text-foreground">{s.title}</span>
+                    {s.artist && <span className="text-muted-foreground"> — {s.artist}</span>}
+                  </span>
+                  <span className="flex shrink-0 items-center gap-3 text-xs text-muted-foreground">
+                    {!!s.capo && <span>capo {s.capo}</span>}
+                    <span className="w-6 text-right font-semibold text-foreground">{s.key ?? ""}</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
     </Container>
   );
 }
