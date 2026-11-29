@@ -9,7 +9,7 @@ import { getT } from "@/lib/i18n/server";
 export const metadata = { title: "Set lists" };
 
 type Row = Pick<Setlist, "id" | "name" | "event_date" | "notes"> & {
-  setlist_songs: { count: number }[];
+  setlist_songs: { position: number; key_override: string | null; songs: { title: string; key: string | null } | null }[];
 };
 
 export default async function SetlistsPage() {
@@ -18,7 +18,7 @@ export default async function SetlistsPage() {
   const [{ data: setlists }, { data: { user } }] = await Promise.all([
     supabase
       .from("setlists")
-      .select("id, name, event_date, notes, setlist_songs(count)")
+      .select("id, name, event_date, notes, setlist_songs(position, key_override, songs(title, key))")
       .order("event_date", { ascending: false, nullsFirst: false })
       .returns<Row[]>(),
     supabase.auth.getUser(),
@@ -46,7 +46,9 @@ export default async function SetlistsPage() {
         ) : (
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {setlists.map((s) => {
-              const count = s.setlist_songs?.[0]?.count ?? 0;
+              const songs = [...(s.setlist_songs ?? [])].filter((x) => x.songs).sort((a, b) => a.position - b.position);
+              const count = songs.length;
+              const shown = songs.slice(0, 6);
               return (
                 <li key={s.id}>
                   <Link
@@ -57,6 +59,20 @@ export default async function SetlistsPage() {
                       <div className="truncate font-semibold tracking-tight">{s.name}</div>
                       {s.notes && <div className="mt-0.5 line-clamp-2 text-sm text-muted-foreground">{s.notes}</div>}
                     </div>
+                    {shown.length > 0 && (
+                      <ol className="space-y-0.5 font-mono text-[11.5px] leading-5">
+                        {shown.map((x, i) => (
+                          <li key={i} className="flex items-baseline gap-2">
+                            <span className="w-4 shrink-0 text-right text-muted-foreground/50 tabular-nums">{i + 1}</span>
+                            <span className="min-w-0 flex-1 truncate text-foreground/80">{x.songs!.title}</span>
+                            <span className="shrink-0 font-bold text-chord">{x.key_override ?? x.songs!.key ?? ""}</span>
+                          </li>
+                        ))}
+                        {count > shown.length && (
+                          <li className="pl-6 text-muted-foreground/60">+{count - shown.length}</li>
+                        )}
+                      </ol>
+                    )}
                     <div className="mt-auto flex items-center gap-3 font-mono text-[11px] text-muted-foreground">
                       <span className="inline-flex items-center gap-1">
                         <ListMusic className="size-3.5" /> {count} {count === 1 ? t("col.song") : t("col.songs").toLowerCase()}
