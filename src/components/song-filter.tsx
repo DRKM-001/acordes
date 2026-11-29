@@ -1,6 +1,12 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import {
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  useTransition,
+} from "react";
+import { createPortal } from "react-dom";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { SlidersHorizontal, X } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -44,6 +50,21 @@ export function SongFilter({
   const sp = useSearchParams();
   const [open, setOpen] = useState(false);
   const [, startTransition] = useTransition();
+  const mobile = useIsMobile();
+
+  // On phones the panel is a bottom sheet: lock the page behind it so taps/scrolls stay in the sheet.
+  useEffect(() => {
+    if (!(open && mobile)) return;
+    const html = document.documentElement;
+    const prevOverflow = html.style.overflow;
+    const prevTouch = html.style.touchAction;
+    html.style.overflow = "hidden";
+    html.style.touchAction = "none";
+    return () => {
+      html.style.overflow = prevOverflow;
+      html.style.touchAction = prevTouch;
+    };
+  }, [open, mobile]);
 
   const active =
     (state.key ? 1 : 0) +
@@ -155,136 +176,155 @@ export function SongFilter({
         </div>
       )}
 
-      {open && (
-        <>
-          {/* Mobile backdrop */}
-          <button
-            type="button"
-            aria-label={t("filter.close")}
-            onClick={() => setOpen(false)}
-            className="fixed inset-0 z-40 bg-black/40 backdrop-blur-[2px] sm:hidden"
-          />
-          <div
-            className={cn(
-              "z-50 space-y-3 border bg-background p-3",
-              // mobile: slide-up sheet
-              "fixed inset-x-0 bottom-0 max-h-[80vh] overflow-y-auto rounded-t-2xl shadow-2xl",
-              "pb-[calc(0.75rem+env(safe-area-inset-bottom))] animate-sheet-up",
-              // desktop: inline panel
-              "sm:static sm:max-h-none sm:animate-none sm:rounded-lg sm:pb-3 sm:shadow-none",
-            )}
-          >
-            <div className="mx-auto mb-1 h-1 w-10 rounded-full bg-muted-foreground/30 sm:hidden" />
-            <div className="flex items-center justify-between sm:hidden">
-              <span className="font-mono text-xs tracking-wider text-muted-foreground uppercase">
-                {t("filter.title")}
-              </span>
-              <span className="font-mono text-xs text-muted-foreground tabular-nums">
-                {shown} / {total}
-              </span>
-            </div>
-            {signedIn && (
-              <Group label={t("filter.show")}>
-                <button
-                  type="button"
-                  onClick={() => toggleFlag("mine")}
-                  className={chip(state.mine)}
-                >
-                  {t("filter.mine")}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => toggleFlag("capo")}
-                  className={chip(state.capo)}
-                >
-                  {t("filter.withCapo")}
-                </button>
-              </Group>
-            )}
-            {!signedIn && (
-              <Group label={t("filter.show")}>
-                <button
-                  type="button"
-                  onClick={() => toggleFlag("capo")}
-                  className={chip(state.capo)}
-                >
-                  {t("filter.withCapo")}
-                </button>
-              </Group>
-            )}
-            {keys.length > 0 && (
-              <Group label={t("filter.key")}>
-                {keys.map((k) => (
+      {open &&
+        portal(
+          mobile,
+          <>
+            {/* Mobile backdrop */}
+            <button
+              type="button"
+              aria-label={t("filter.close")}
+              onClick={() => setOpen(false)}
+              className="fixed inset-0 z-40 bg-black/40 backdrop-blur-[2px] sm:hidden"
+            />
+            <div
+              className={cn(
+                "z-50 space-y-3 border bg-background p-3",
+                // mobile: slide-up sheet
+                "fixed inset-x-0 bottom-0 max-h-[80vh] overflow-y-auto overscroll-contain rounded-t-2xl shadow-2xl [touch-action:pan-y]",
+                "pb-[calc(0.75rem+env(safe-area-inset-bottom))] animate-sheet-up",
+                // desktop: inline panel
+                "sm:static sm:max-h-none sm:animate-none sm:rounded-lg sm:pb-3 sm:shadow-none",
+              )}
+            >
+              <div className="mx-auto mb-1 h-1 w-10 rounded-full bg-muted-foreground/30 sm:hidden" />
+              <div className="flex items-center justify-between sm:hidden">
+                <span className="font-mono text-xs tracking-wider text-muted-foreground uppercase">
+                  {t("filter.title")}
+                </span>
+                <span className="font-mono text-xs text-muted-foreground tabular-nums">
+                  {shown} / {total}
+                </span>
+              </div>
+              {signedIn && (
+                <Group label={t("filter.show")}>
                   <button
-                    key={k.value}
                     type="button"
-                    onClick={() => setOne("k", k.value)}
-                    className={chip(state.key === k.value)}
+                    onClick={() => toggleFlag("mine")}
+                    className={chip(state.mine)}
                   >
-                    <span
-                      className={
-                        state.key === k.value ? "" : "font-bold text-chord"
-                      }
+                    {t("filter.mine")}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => toggleFlag("capo")}
+                    className={chip(state.capo)}
+                  >
+                    {t("filter.withCapo")}
+                  </button>
+                </Group>
+              )}
+              {!signedIn && (
+                <Group label={t("filter.show")}>
+                  <button
+                    type="button"
+                    onClick={() => toggleFlag("capo")}
+                    className={chip(state.capo)}
+                  >
+                    {t("filter.withCapo")}
+                  </button>
+                </Group>
+              )}
+              {keys.length > 0 && (
+                <Group label={t("filter.key")}>
+                  {keys.map((k) => (
+                    <button
+                      key={k.value}
+                      type="button"
+                      onClick={() => setOne("k", k.value)}
+                      className={chip(state.key === k.value)}
                     >
-                      {k.value}
-                    </span>
-                    <Count n={k.count} />
-                  </button>
-                ))}
-              </Group>
-            )}
-            {tags.length > 0 && (
-              <Group label={t("filter.tags")}>
-                {tags.map((tg) => (
-                  <button
-                    key={tg.value}
-                    type="button"
-                    onClick={() => toggleTag(tg.value)}
-                    className={chip(state.tags.includes(tg.value))}
-                  >
-                    {tg.value}
-                    <Count n={tg.count} />
-                  </button>
-                ))}
-              </Group>
-            )}
-            {artists.length > 0 && (
-              <Group label={t("filter.artist")}>
-                {artists.map((a) => (
-                  <button
-                    key={a.value}
-                    type="button"
-                    onClick={() => setOne("a", a.value)}
-                    className={chip(state.artist === a.value)}
-                  >
-                    {a.value}
-                    <Count n={a.count} />
-                  </button>
-                ))}
-              </Group>
-            )}
-            <div className="flex gap-2 pt-1 sm:hidden">
-              <button
-                type="button"
-                onClick={clearAll}
-                disabled={!active}
-                className="h-10 flex-1 rounded-md border font-mono text-sm text-muted-foreground disabled:opacity-40"
-              >
-                {t("filter.clear")}
-              </button>
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                className="h-10 flex-1 rounded-md bg-foreground font-mono text-sm text-background"
-              >
-                {t("filter.done")}
-              </button>
+                      <span
+                        className={
+                          state.key === k.value ? "" : "font-bold text-chord"
+                        }
+                      >
+                        {k.value}
+                      </span>
+                      <Count n={k.count} />
+                    </button>
+                  ))}
+                </Group>
+              )}
+              {tags.length > 0 && (
+                <Group label={t("filter.tags")}>
+                  {tags.map((tg) => (
+                    <button
+                      key={tg.value}
+                      type="button"
+                      onClick={() => toggleTag(tg.value)}
+                      className={chip(state.tags.includes(tg.value))}
+                    >
+                      {tg.value}
+                      <Count n={tg.count} />
+                    </button>
+                  ))}
+                </Group>
+              )}
+              {artists.length > 0 && (
+                <Group label={t("filter.artist")}>
+                  {artists.map((a) => (
+                    <button
+                      key={a.value}
+                      type="button"
+                      onClick={() => setOne("a", a.value)}
+                      className={chip(state.artist === a.value)}
+                    >
+                      {a.value}
+                      <Count n={a.count} />
+                    </button>
+                  ))}
+                </Group>
+              )}
+              <div className="flex gap-2 pt-1 sm:hidden">
+                <button
+                  type="button"
+                  onClick={clearAll}
+                  disabled={!active}
+                  className="h-10 flex-1 rounded-md border font-mono text-sm text-muted-foreground disabled:opacity-40"
+                >
+                  {t("filter.clear")}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setOpen(false)}
+                  className="h-10 flex-1 rounded-md bg-foreground font-mono text-sm text-background"
+                >
+                  {t("filter.done")}
+                </button>
+              </div>
             </div>
-          </div>
-        </>
-      )}
+          </>,
+        )}
     </div>
   );
+}
+
+const MQ = "(max-width: 639px)";
+const subscribeMQ = (cb: () => void) => {
+  const m = window.matchMedia(MQ);
+  m.addEventListener("change", cb);
+  return () => m.removeEventListener("change", cb);
+};
+function useIsMobile() {
+  return useSyncExternalStore(
+    subscribeMQ,
+    () => window.matchMedia(MQ).matches,
+    () => false,
+  );
+}
+function portal(mobile: boolean, node: React.ReactElement) {
+  return mobile ? createPortal(node, document.body) : node;
 }
 
 function Group({

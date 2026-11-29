@@ -8,7 +8,7 @@ import { getLocale } from "@/lib/i18n/server";
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://acordes.rovelo-ga.workers.dev";
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://acordes.io";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

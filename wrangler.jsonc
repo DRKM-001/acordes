@@ -8,7 +8,14 @@
     "directory": ".open-next/assets",
     "binding": "ASSETS"
   },
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // Custom domain (zone lives in this same Cloudflare account). Wrangler/Workers Builds
+  // creates the DNS records + certificate on deploy. www redirects to the apex in proxy.ts.
+  "routes": [
+    { "pattern": "acordes.io", "custom_domain": true },
+    { "pattern": "www.acordes.io", "custom_domain": true }
+  ],
+  "vars": { "NEXT_PUBLIC_SITE_URL": "https://acordes.io" }
   // Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY as
   // Variables in the Workers dashboard (or `wrangler secret put`), and also
   // as build-time variables so they are inlined into the client bundle.
