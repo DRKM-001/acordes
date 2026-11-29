@@ -112,3 +112,8 @@ create policy "setlist_songs: owner write" on public.setlist_songs
   ) with check (
     exists (select 1 from public.setlists s where s.id = setlist_id and s.created_by = auth.uid())
   );
+
+-- ---------- grants (RLS policies only apply once the role can see the table) ----------
+grant usage on schema public to anon, authenticated;
+grant select on public.songs, public.setlists, public.setlist_songs to anon, authenticated;
+grant insert, update, delete on public.songs, public.setlists, public.setlist_songs to authenticated;

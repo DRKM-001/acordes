@@ -12,7 +12,7 @@ Anyone can browse songs and set lists. Sign in with email and password to add or
 
 ## Setup
 
-1. Create a Supabase project and run `supabase/migrations/0001_init.sql` in the SQL editor.
+1. Create a Supabase project and run `supabase/migrations/0001_init.sql` in the SQL editor. Optionally run `supabase/seed.sql` for a few public-domain Spanish hymns (sign up first so they get an owner).
 2. In Supabase → Authentication → URL Configuration, add `http://localhost:3000/auth/callback` (and your production URL) to the redirect allow list.
 3. Copy `.env.example` to `.env.local` and fill in the project URL and anon key.
 4. Install and run:
