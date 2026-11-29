@@ -10,20 +10,21 @@ import { useT } from "@/lib/i18n/client";
 type Entry = { id: string; title: string; key: string | null };
 
 export function PlayBar({
-  setlistId,
-  setlistName,
+  basePath,
+  name,
   index,
   songs,
 }: {
-  setlistId: string;
-  setlistName: string;
+  /** e.g. "/setlists/abc" or "/events/xyz" — play is `${basePath}/play`, exit goes to basePath. */
+  basePath: string;
+  name: string;
   index: number; // 1-based
   songs: Entry[];
 }) {
   const router = useRouter();
   const t = useT();
   const total = songs.length;
-  const href = (i: number) => `/setlists/${setlistId}/play?i=${i}`;
+  const href = (i: number) => `${basePath}/play?i=${i}`;
   const prev = index > 1 ? index - 1 : null;
   const next = index < total ? index + 1 : null;
 
@@ -34,11 +35,11 @@ export function PlayBar({
       if (el && /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName)) return;
       if ((e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") && next) { e.preventDefault(); router.push(href(next)); }
       if ((e.key === "ArrowLeft" || e.key === "PageUp") && prev) { e.preventDefault(); router.push(href(prev)); }
-      if (e.key === "Escape") router.push(`/setlists/${setlistId}`);
+      if (e.key === "Escape") router.push(basePath);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [prev, next, router, setlistId]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [prev, next, router, basePath]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // prefetch neighbours so flipping is instant
   useEffect(() => {
@@ -80,7 +81,7 @@ export function PlayBar({
   return (
     <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/90 backdrop-blur" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
       <div className="mx-auto flex h-14 max-w-2xl items-center gap-2 px-3">
-        <Button variant="ghost" size="icon" nativeButton={false} render={<Link href={`/setlists/${setlistId}`} />} aria-label={t("play.exit")}>
+        <Button variant="ghost" size="icon" nativeButton={false} render={<Link href={basePath} />} aria-label={t("play.exit")}>
           <X className="size-5" />
         </Button>
 
@@ -98,7 +99,7 @@ export function PlayBar({
             ))}
           </select>
           <div className="mt-0.5 truncate px-0.5 font-mono text-[10px] text-muted-foreground">
-            {setlistName} · {index} / {total}
+            {name} · {index} / {total}
           </div>
         </div>
 

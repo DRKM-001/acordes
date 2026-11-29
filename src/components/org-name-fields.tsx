@@ -31,7 +31,7 @@ export function OrgNameFields({
       <div className="space-y-2">
         <Label htmlFor="slug">{labels.slug}</Label>
         <div className="flex items-center gap-1 font-mono text-sm">
-          <span className="text-muted-foreground">acordes.io/orgs/</span>
+          <span className="text-muted-foreground">acordes.io/org/</span>
           <Input
             id="slug"
             name="slug"

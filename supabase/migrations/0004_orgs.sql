@@ -100,7 +100,7 @@ declare
   v_row public.organizations;
 begin
   if auth.uid() is null then raise exception 'not signed in'; end if;
-  insert into public.organizations (slug, name, created_by) values (p_slug, p_name) returning * into v_row;
+  insert into public.organizations (slug, name, created_by) values (p_slug, p_name, auth.uid()) returning * into v_row;
   insert into public.org_members (org_id, user_id, role) values (v_row.id, auth.uid(), 'owner');
   return v_row;
 end $$;

@@ -48,8 +48,8 @@ export default async function PlayPage({ params, searchParams }: PageProps<"/set
         />
       </main>
       <PlayBar
-        setlistId={id}
-        setlistName={setlist.name}
+        basePath={`/setlists/${id}`}
+        name={setlist.name}
         index={n}
         songs={songs.map((s) => ({ id: s.song_id, title: s.songs.title, key: s.key_override ?? s.songs.key }))}
       />

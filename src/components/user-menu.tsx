@@ -108,12 +108,12 @@ function MenuItems({
             ))}
             {org.current && (
               <DropdownMenuItem
-                render={<Link href={`/orgs/${org.current.slug}`} />}
+                render={<Link href={`/org/${org.current.slug}`} />}
               >
                 <Users className="size-4" /> {t("org.members")}
               </DropdownMenuItem>
             )}
-            <DropdownMenuItem render={<Link href="/orgs/new" />}>
+            <DropdownMenuItem render={<Link href="/org/new" />}>
               <Plus className="size-4" /> {t("org.new")}
             </DropdownMenuItem>
           </DropdownMenuGroup>
@@ -273,7 +273,7 @@ function UserDrawer({
                     ))}
                     {org.current && (
                       <Link
-                        href={`/orgs/${org.current.slug}`}
+                        href={`/org/${org.current.slug}`}
                         className={row}
                         onClick={close}
                       >
@@ -281,7 +281,7 @@ function UserDrawer({
                         {t("org.members")}
                       </Link>
                     )}
-                    <Link href="/orgs/new" className={row} onClick={close}>
+                    <Link href="/org/new" className={row} onClick={close}>
                       <Plus className="size-5 text-muted-foreground" />{" "}
                       {t("org.new")}
                     </Link>

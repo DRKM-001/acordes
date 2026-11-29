@@ -75,3 +75,25 @@ export type Profile = {
   created_at: string;
   updated_at: string;
 };
+
+export type Event = {
+  id: string;
+  org_id: string;
+  name: string;
+  starts_at: string | null;
+  place: string | null;
+  notes: string | null;
+  is_public: boolean;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export type EventItem = {
+  id: string;
+  event_id: string;
+  position: number;
+  setlist_id: string | null;
+  song_id: string | null;
+  key_override: string | null;
+};

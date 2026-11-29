@@ -7,11 +7,15 @@ import { createClient } from "@/lib/supabase/server";
 import type { Setlist } from "@/lib/types";
 import { getT } from "@/lib/i18n/server";
 import { getMyOrgs, getCurrentOrg } from "@/lib/org/server";
+import { setSetlistPublic } from "@/app/(app)/setlists/actions";
 import { Building2 } from "lucide-react";
 
 export const metadata = { title: "Set lists" };
 
-type Row = Pick<Setlist, "id" | "name" | "event_date" | "notes"> & {
+type Row = Pick<
+  Setlist,
+  "id" | "name" | "event_date" | "notes" | "is_public"
+> & {
   setlist_songs: {
     position: number;
     key_override: string | null;
@@ -52,7 +56,7 @@ export default async function SetlistsPage({
             </h1>
             {org ? (
               <Link
-                href={`/orgs/${org.slug}`}
+                href={`/org/${org.slug}`}
                 className="inline-flex items-center gap-1.5 font-mono text-xs text-muted-foreground hover:text-foreground"
               >
                 <Building2 className="size-3.5" /> {org.name}
@@ -132,6 +136,7 @@ export default async function SetlistsPage({
                         title={s.name}
                         size="icon-xs"
                         className="-mt-1 -mr-1 shrink-0"
+                        enable={!s.is_public ? setSetlistPublic.bind(null, s.id, true) : undefined}
                       />
                     </div>
                     {shown.length > 0 && (

@@ -16,12 +16,15 @@ export function ShareButton({
   size = "icon-sm",
   className,
   label,
+  enable,
 }: {
   path: string;
   title: string;
   size?: "icon-xs" | "icon-sm" | "sm";
   className?: string;
   label?: boolean;
+  /** Called first when the item isn't link-visible yet (turns link sharing on). */
+  enable?: () => Promise<void>;
 }) {
   const t = useT();
   const [done, setDone] = useState(false);
@@ -31,7 +34,11 @@ export function ShareButton({
     e.stopPropagation();
     const url = `${window.location.origin}${path}`;
     try {
-      if (navigator.share && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)) {
+      if (enable) await enable();
+      if (
+        navigator.share &&
+        /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)
+      ) {
         await navigator.share({ title, url });
         return;
       }
@@ -52,7 +59,11 @@ export function ShareButton({
       onClick={share}
       aria-label={t("share.copy")}
       title={t("share.copy")}
-      className={cn("text-muted-foreground hover:text-foreground", done && "text-chord", className)}
+      className={cn(
+        "text-muted-foreground hover:text-foreground",
+        done && "text-chord",
+        className,
+      )}
     >
       <Icon className={size === "icon-xs" ? "size-3.5" : "size-4"} />
       {label && (done ? t("share.copied") : t("share.share"))}

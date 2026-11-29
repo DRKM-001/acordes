@@ -9,7 +9,7 @@ export const metadata = { title: "New organization" };
 
 export default async function NewOrgPage({
   searchParams,
-}: PageProps<"/orgs/new">) {
+}: PageProps<"/org/new">) {
   const sp = await searchParams;
   const error = typeof sp.error === "string" ? sp.error : null;
   const { t } = await getT();

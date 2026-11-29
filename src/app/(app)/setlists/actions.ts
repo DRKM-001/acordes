@@ -16,7 +16,7 @@ export async function createSetlist(formData: FormData) {
   const notes = String(formData.get("notes") ?? "").trim() || null;
 
   const org = await getCurrentOrg();
-  if (!org) redirect("/orgs/new?error=Create+or+join+an+organization+first");
+  if (!org) redirect("/org/new?error=Create+or+join+an+organization+first");
 
   const { data, error } = await supabase
     .from("setlists")
@@ -83,4 +83,12 @@ export async function setAllKeysInSetlist(setlistId: string, formData: FormData)
   const key_override = cleanKey(formData.get("key"));
   await supabase.from("setlist_songs").update({ key_override }).eq("setlist_id", setlistId);
   revalidatePath(`/setlists/${setlistId}`);
+}
+
+/** Link sharing: anyone with the URL can view/play (no sign-in). */
+export async function setSetlistPublic(setlistId: string, isPublic: boolean) {
+  const supabase = await createClient();
+  await supabase.from("setlists").update({ is_public: isPublic }).eq("id", setlistId);
+  revalidatePath(`/setlists/${setlistId}`);
+  revalidatePath("/setlists");
 }

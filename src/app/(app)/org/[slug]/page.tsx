@@ -35,7 +35,7 @@ type MemberRow = {
 export default async function OrgPage({
   params,
   searchParams,
-}: PageProps<"/orgs/[slug]">) {
+}: PageProps<"/org/[slug]">) {
   const { slug } = await params;
   const sp = await searchParams;
   const saved = sp.saved === "1";
@@ -87,7 +87,7 @@ export default async function OrgPage({
               {org.name}
             </h1>
             <p className="font-mono text-xs text-muted-foreground">
-              acordes.io/orgs/{org.slug} · {roleLabels[org.role]}
+              acordes.io/org/{org.slug} · {roleLabels[org.role]}
             </p>
           </div>
         </div>

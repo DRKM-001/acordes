@@ -30,14 +30,14 @@ export async function createOrg(formData: FormData) {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  if (!user) redirect("/login?next=/orgs/new");
+  if (!user) redirect("/login?next=/org/new");
   const name = String(formData.get("name") ?? "")
     .trim()
     .slice(0, 60);
   const slug = slugify(String(formData.get("slug") ?? "") || name);
-  if (!name) redirect("/orgs/new?error=Name+required");
+  if (!name) redirect("/org/new?error=Name+required");
   if (slug.length < 3)
-    redirect("/orgs/new?error=Short+name%2C+try+a+longer+one");
+    redirect("/org/new?error=Short+name%2C+try+a+longer+one");
   const { data, error } = await supabase.rpc("create_org", {
     p_slug: slug,
     p_name: name,
@@ -46,11 +46,11 @@ export async function createOrg(formData: FormData) {
     const msg = /unique|duplicate/i.test(error.message)
       ? "That URL name is taken"
       : error.message;
-    redirect(`/orgs/new?error=${encodeURIComponent(msg)}`);
+    redirect(`/org/new?error=${encodeURIComponent(msg)}`);
   }
   await remember((data as { slug: string }).slug);
   revalidatePath("/", "layout");
-  redirect(`/orgs/${(data as { slug: string }).slug}`);
+  redirect(`/org/${(data as { slug: string }).slug}`);
 }
 
 export async function renameOrg(
@@ -65,7 +65,7 @@ export async function renameOrg(
   if (!name) return;
   await supabase.from("organizations").update({ name }).eq("id", orgId);
   revalidatePath("/", "layout");
-  redirect(`/orgs/${slug}?saved=1`);
+  redirect(`/org/${slug}?saved=1`);
 }
 
 export async function setMemberRole(
@@ -81,7 +81,7 @@ export async function setMemberRole(
     .update({ role })
     .eq("org_id", orgId)
     .eq("user_id", userId);
-  revalidatePath(`/orgs/${slug}`);
+  revalidatePath(`/org/${slug}`);
 }
 
 export async function removeMember(
@@ -95,7 +95,7 @@ export async function removeMember(
     .delete()
     .eq("org_id", orgId)
     .eq("user_id", userId);
-  revalidatePath(`/orgs/${slug}`);
+  revalidatePath(`/org/${slug}`);
 }
 
 export async function leaveOrg(orgId: string) {
@@ -128,7 +128,7 @@ export async function createInvite(
   await supabase
     .from("org_invites")
     .insert({ org_id: orgId, role, created_by: user?.id ?? null });
-  revalidatePath(`/orgs/${slug}`);
+  revalidatePath(`/org/${slug}`);
 }
 
 export async function revokeInvite(token: string, slug: string) {
@@ -137,7 +137,7 @@ export async function revokeInvite(token: string, slug: string) {
     .from("org_invites")
     .update({ revoked: true })
     .eq("token", token);
-  revalidatePath(`/orgs/${slug}`);
+  revalidatePath(`/org/${slug}`);
 }
 
 export async function deleteOrg(orgId: string) {
