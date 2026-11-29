@@ -4,7 +4,8 @@ import { X, Trash2, Plus, Play } from "lucide-react";
 import { Container } from "@/components/container";
 import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/components/ui/button";
-import { addSongToSetlist, removeSongFromSetlist, deleteSetlist } from "@/app/(app)/setlists/actions";
+import { addSongToSetlist, removeSongFromSetlist, deleteSetlist, setSongKeyInSetlist, setAllKeysInSetlist } from "@/app/(app)/setlists/actions";
+import { KeySelect } from "@/components/key-select";
 import type { Setlist, SetlistSong, Song } from "@/lib/types";
 import { getT } from "@/lib/i18n/server";
 
@@ -34,6 +35,8 @@ export default async function SetlistPage({ params }: PageProps<"/setlists/[id]"
 
   const add = addSongToSetlist.bind(null, id);
   const remove = deleteSetlist.bind(null, id);
+  const setAll = setAllKeysInSetlist.bind(null, id);
+  const isMinor = (k: string | null) => !!k && /m$/.test(k) && !/maj/.test(k);
 
   return (
     <Container>
@@ -60,6 +63,13 @@ export default async function SetlistPage({ params }: PageProps<"/setlists/[id]"
           </div>
         </div>
 
+        {isOwner && !!items?.length && (
+          <form action={setAll} className="flex items-center justify-end gap-2 font-mono text-xs text-muted-foreground">
+            <span>{t("setlist.allKeys")}</span>
+            <KeySelect value="" label={t("setlist.allKeys")} className="border-border" />
+          </form>
+        )}
+
         {!items?.length ? (
           <div className="rounded-lg border border-dashed p-10 text-center font-mono text-xs text-muted-foreground">
             {t("setlist.noSongs")}
@@ -70,6 +80,7 @@ export default async function SetlistPage({ params }: PageProps<"/setlists/[id]"
               const s = it.songs;
               if (!s) return null;
               const removeSong = removeSongFromSetlist.bind(null, id, it.song_id);
+              const setKey = setSongKeyInSetlist.bind(null, id, it.song_id);
               return (
                 <li key={it.song_id} className="flex items-center gap-3 px-2 py-1.5">
                   <span className="w-6 shrink-0 text-right text-muted-foreground/60 tabular-nums">{i + 1}</span>
@@ -79,7 +90,16 @@ export default async function SetlistPage({ params }: PageProps<"/setlists/[id]"
                   </Link>
                   <span className="flex shrink-0 items-center gap-3 text-xs text-muted-foreground">
                     {!!s.capo && <span>{t("common.capo")} {s.capo}</span>}
-                    <span className="w-6 text-right font-bold text-chord">{it.key_override ?? s.key ?? ""}</span>
+                    {isOwner ? (
+                      <form action={setKey} className="inline-flex">
+                        <KeySelect value={it.key_override ?? ""} original={s.key} minor={isMinor(s.key)} label={t("setlist.songKey")} />
+                      </form>
+                    ) : (
+                      <span className="w-6 text-right font-bold text-chord">{it.key_override ?? s.key ?? ""}</span>
+                    )}
+                    {it.key_override && s.key && it.key_override !== s.key && (
+                      <span className="text-[10px] text-muted-foreground/70">({s.key})</span>
+                    )}
                   </span>
                   {isOwner && (
                     <form action={removeSong}>

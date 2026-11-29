@@ -55,3 +55,28 @@ export async function deleteSetlist(id: string) {
   revalidatePath("/manage/setlists");
   redirect("/manage/setlists");
 }
+
+const KEYS = ["C","C#","Db","D","D#","Eb","E","F","F#","Gb","G","G#","Ab","A","A#","Bb","B"];
+function cleanKey(v: unknown): string | null {
+  const s = String(v ?? "").trim();
+  if (!s) return null;
+  const m = s.match(/^([A-G](?:#|b)?)(m?)$/);
+  if (!m || !KEYS.includes(m[1])) return null;
+  return m[1] + m[2];
+}
+
+/** Set one song's key within a set list (null = use the song's own key). */
+export async function setSongKeyInSetlist(setlistId: string, songId: string, formData: FormData) {
+  const supabase = await createClient();
+  const key_override = cleanKey(formData.get("key"));
+  await supabase.from("setlist_songs").update({ key_override }).eq("setlist_id", setlistId).eq("song_id", songId);
+  revalidatePath(`/setlists/${setlistId}`);
+}
+
+/** Set every song in the set list to the same key (null = reset all to original). */
+export async function setAllKeysInSetlist(setlistId: string, formData: FormData) {
+  const supabase = await createClient();
+  const key_override = cleanKey(formData.get("key"));
+  await supabase.from("setlist_songs").update({ key_override }).eq("setlist_id", setlistId);
+  revalidatePath(`/setlists/${setlistId}`);
+}
