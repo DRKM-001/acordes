@@ -32,7 +32,7 @@ export default async function SongPage({ params }: PageProps<"/songs/[id]">) {
           )}
         </div>
         {canEdit && (
-          <Button variant="outline" size="sm" render={<Link href={`/songs/${song.id}/edit`} />}>
+          <Button variant="outline" size="sm" nativeButton={false} render={<Link href={`/songs/${song.id}/edit`} />}>
             <Pencil className="size-4" /> Edit
           </Button>
         )}

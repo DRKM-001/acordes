@@ -37,7 +37,7 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
       {!songs?.length ? (
         <div className="rounded-lg border border-dashed p-10 text-center text-sm text-muted-foreground">
           {q ? "No songs match that search." : "No songs yet."}{" "}
-          <Button variant="link" className="px-1" render={<Link href="/songs/new" />}>Add the first one</Button>
+          <Button variant="link" className="px-1" nativeButton={false} render={<Link href="/songs/new" />}>Add the first one</Button>
         </div>
       ) : (
         <ul className="divide-y rounded-lg border">

@@ -18,16 +18,16 @@ export async function SiteHeader() {
           acordes
         </Link>
         <nav className="flex items-center gap-1 text-sm">
-          <Button variant="ghost" size="sm" render={<Link href="/" />}>Songs</Button>
-          <Button variant="ghost" size="sm" render={<Link href="/setlists" />}>Set lists</Button>
+          <Button variant="ghost" size="sm" nativeButton={false} render={<Link href="/" />}>Songs</Button>
+          <Button variant="ghost" size="sm" nativeButton={false} render={<Link href="/setlists" />}>Set lists</Button>
         </nav>
         <div className="ml-auto flex items-center gap-1">
           {user ? (
-            <Button size="sm" render={<Link href="/manage" />}>
+            <Button size="sm" nativeButton={false} render={<Link href="/manage" />}>
               <LayoutDashboard className="size-4" /> Manage
             </Button>
           ) : (
-            <Button variant="outline" size="sm" render={<Link href="/login" />}>
+            <Button variant="outline" size="sm" nativeButton={false} render={<Link href="/login" />}>
               <LogIn className="size-4" /> Sign in
             </Button>
           )}

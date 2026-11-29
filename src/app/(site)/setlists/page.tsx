@@ -23,7 +23,7 @@ export default async function SetlistsPage() {
           <h1 className="text-2xl font-semibold tracking-tight">Set lists</h1>
           <p className="text-sm text-muted-foreground">Songs grouped for a gathering.</p>
         </div>
-        <Button size="sm" render={<Link href="/setlists/new" />}>
+        <Button size="sm" nativeButton={false} render={<Link href="/setlists/new" />}>
           <Plus className="size-4" /> New set list
         </Button>
       </div>

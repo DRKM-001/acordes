@@ -26,7 +26,7 @@ export default async function MySetlistsPage() {
           <h1 className="text-2xl font-semibold tracking-tight">My set lists</h1>
           <p className="text-sm text-muted-foreground">{setlists?.length ?? 0} set list{setlists?.length === 1 ? "" : "s"}</p>
         </div>
-        <Button size="sm" render={<Link href="/setlists/new" />}>
+        <Button size="sm" nativeButton={false} render={<Link href="/setlists/new" />}>
           <Plus className="size-4" /> New set list
         </Button>
       </div>
@@ -63,7 +63,7 @@ export default async function MySetlistsPage() {
                     </td>
                     <td className="hidden px-4 py-3 text-muted-foreground md:table-cell">{count}</td>
                     <td className="px-2 py-2 text-right whitespace-nowrap">
-                      <Button variant="ghost" size="icon-sm" render={<Link href={`/setlists/${s.id}`} />} aria-label="Open">
+                      <Button variant="ghost" size="icon-sm" nativeButton={false} render={<Link href={`/setlists/${s.id}`} />} aria-label="Open">
                         <ExternalLink className="size-4" />
                       </Button>
                       <form action={remove} className="inline">
