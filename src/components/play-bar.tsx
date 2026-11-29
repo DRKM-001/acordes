@@ -27,7 +27,7 @@ export function PlayBar({
   const prev = index > 1 ? index - 1 : null;
   const next = index < total ? index + 1 : null;
 
-  // keyboard: ← → (and space/enter for next)
+  // keyboard: ← → (and space/PageDown for next), Esc exits
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
@@ -40,7 +40,7 @@ export function PlayBar({
     return () => window.removeEventListener("keydown", onKey);
   }, [prev, next, router, setlistId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // prefetch neighbours so the swipe feels instant
+  // prefetch neighbours so flipping is instant
   useEffect(() => {
     if (next) router.prefetch(href(next));
     if (prev) router.prefetch(href(prev));
@@ -64,35 +64,49 @@ export function PlayBar({
     return () => { window.removeEventListener("touchstart", start); window.removeEventListener("touchend", end); };
   }, [prev, next, router]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // keep the screen awake while playing (re-acquire when the tab comes back)
+  useEffect(() => {
+    type WL = { release: () => Promise<void> };
+    let lock: WL | null = null;
+    const nav = navigator as Navigator & { wakeLock?: { request: (t: "screen") => Promise<WL> } };
+    const acquire = async () => {
+      try { if (nav.wakeLock && document.visibilityState === "visible") lock = await nav.wakeLock.request("screen"); } catch {}
+    };
+    void acquire();
+    document.addEventListener("visibilitychange", acquire);
+    return () => { document.removeEventListener("visibilitychange", acquire); void lock?.release(); };
+  }, []);
+
   return (
-    <div className="sticky top-14 z-30 border-b bg-background/85 backdrop-blur">
-      <div className="mx-auto flex h-12 max-w-2xl items-center gap-2 px-4">
-        <Button variant="ghost" size="icon-sm" nativeButton={false} render={<Link href={`/setlists/${setlistId}`} />} aria-label={t("play.exit")}>
-          <X className="size-4" />
+    <div className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/90 backdrop-blur" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
+      <div className="mx-auto flex h-14 max-w-2xl items-center gap-2 px-3">
+        <Button variant="ghost" size="icon" nativeButton={false} render={<Link href={`/setlists/${setlistId}`} />} aria-label={t("play.exit")}>
+          <X className="size-5" />
         </Button>
-        <div className="min-w-0 flex-1 truncate text-sm">
-          <span className="font-medium">{setlistName}</span>
+
+        <div className="min-w-0 flex-1">
+          <select
+            aria-label={t("play.jump")}
+            value={index}
+            onChange={(e) => router.push(href(Number(e.target.value)))}
+            className="h-9 w-full truncate rounded-md border border-input bg-background px-2 font-mono text-[13px]"
+          >
+            {songs.map((s, i) => (
+              <option key={s.id} value={i + 1}>
+                {i + 1}. {s.title}{s.key ? ` (${s.key})` : ""}
+              </option>
+            ))}
+          </select>
+          <div className="mt-0.5 truncate px-0.5 font-mono text-[10px] text-muted-foreground">
+            {setlistName} · {index} / {total}
+          </div>
         </div>
 
-        <select
-          aria-label={t("play.jump")}
-          value={index}
-          onChange={(e) => router.push(href(Number(e.target.value)))}
-          className="h-7 max-w-[40vw] truncate rounded-md border border-input bg-background px-2 font-mono text-xs"
-        >
-          {songs.map((s, i) => (
-            <option key={s.id} value={i + 1}>
-              {i + 1}. {s.title}{s.key ? ` (${s.key})` : ""}
-            </option>
-          ))}
-        </select>
-
-        <span className="font-mono text-xs text-muted-foreground tabular-nums">{index} / {total}</span>
-        <Button variant="ghost" size="icon-sm" disabled={!prev} nativeButton={false} render={<Link href={prev ? href(prev) : "#"} />} aria-label={t("play.prev")}>
-          <ChevronLeft className="size-4" />
+        <Button variant="outline" size="icon-lg" className="size-11" disabled={!prev} nativeButton={false} render={<Link href={prev ? href(prev) : "#"} />} aria-label={t("play.prev")}>
+          <ChevronLeft className="size-5" />
         </Button>
-        <Button variant="ghost" size="icon-sm" disabled={!next} nativeButton={false} render={<Link href={next ? href(next) : "#"} />} aria-label={t("play.next")}>
-          <ChevronRight className="size-4" />
+        <Button variant="default" size="icon-lg" className="size-11" disabled={!next} nativeButton={false} render={<Link href={next ? href(next) : "#"} />} aria-label={t("play.next")}>
+          <ChevronRight className="size-5" />
         </Button>
       </div>
     </div>

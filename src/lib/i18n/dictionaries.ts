@@ -32,6 +32,8 @@ const en = {
   "song.transposeUp": "Transpose up",
   "song.resetKey": "Reset key",
   "song.edit": "Edit song",
+  "song.smaller": "Smaller text",
+  "song.larger": "Larger text",
 
   // set lists (public)
   "setlists.title": "Set lists",
@@ -185,6 +187,8 @@ const es: Dict = {
   "song.transposeUp": "Subir medio tono",
   "song.resetKey": "Restablecer tono",
   "song.edit": "Editar canción",
+  "song.smaller": "Texto más pequeño",
+  "song.larger": "Texto más grande",
 
   "setlists.title": "Listas",
   "setlists.subtitle": "Canciones agrupadas para una reunión.",

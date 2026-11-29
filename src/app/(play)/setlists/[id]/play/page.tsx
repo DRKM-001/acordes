@@ -31,24 +31,25 @@ export default async function PlayPage({ params, searchParams }: PageProps<"/set
 
   return (
     <>
+      {/* content; bottom padding leaves room for the bar + home indicator */}
+      <main className="mx-auto w-full max-w-2xl flex-1 px-4 pt-5 pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
+        <ChordSheet
+          key={song.id}
+          title={song.title}
+          artist={song.artist}
+          tags={null}
+          content={song.content}
+          songKey={song.key}
+          capo={song.capo}
+          initialSemitones={semitonesBetween(song.key, item.key_override)}
+        />
+      </main>
       <PlayBar
         setlistId={id}
         setlistName={setlist.name}
         index={n}
         songs={songs.map((s) => ({ id: s.song_id, title: s.songs.title, key: s.key_override ?? s.songs.key }))}
       />
-      <div className="mx-auto w-full max-w-2xl px-4 py-8">
-        <ChordSheet
-          key={song.id}
-          title={song.title}
-          artist={song.artist}
-          tags={song.tags}
-          content={song.content}
-          songKey={song.key}
-          capo={song.capo}
-          initialSemitones={semitonesBetween(song.key, item.key_override)}
-        />
-      </div>
     </>
   );
 }

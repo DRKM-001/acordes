@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -8,7 +8,24 @@ import { parseContent, transposeKey } from "@/lib/chords";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n/client";
 import { ChordHover } from "@/components/chord-hover";
-import { Minus, Pencil, Plus, RotateCcw } from "lucide-react";
+import { Minus, Pencil, Plus, RotateCcw, AArrowDown, AArrowUp } from "lucide-react";
+
+const SIZES = [12, 13, 15, 17, 19, 22];
+const SIZE_KEY = "acordes:sheet-size";
+
+function readSize() {
+  try {
+    const v = Number(localStorage.getItem(SIZE_KEY));
+    return Number.isInteger(v) && v >= 0 && v < SIZES.length ? v : 1;
+  } catch {
+    return 1;
+  }
+}
+function subscribeSize(cb: () => void) {
+  window.addEventListener("acordes:size", cb);
+  window.addEventListener("storage", cb);
+  return () => { window.removeEventListener("acordes:size", cb); window.removeEventListener("storage", cb); };
+}
 
 export function ChordSheet({
   title,
@@ -31,6 +48,15 @@ export function ChordSheet({
 }) {
   const [semitones, setSemitones] = useState(initialSemitones);
   const t = useT();
+
+  // text size, remembered on this device (localStorage as an external store)
+  const sizeIdx = useSyncExternalStore(subscribeSize, readSize, () => 1);
+  const bumpSize = (d: number) => {
+    const n = Math.min(SIZES.length - 1, Math.max(0, sizeIdx + d));
+    try { localStorage.setItem(SIZE_KEY, String(n)); } catch {}
+    window.dispatchEvent(new Event("acordes:size"));
+  };
+  const fontSize = SIZES[sizeIdx];
   const preferFlats = /b$|^F$|^Bb|^Eb|^Ab|^Db/.test(songKey ?? "");
   const lines = parseContent(content, semitones, preferFlats);
   const shownKey = transposeKey(songKey, semitones);
@@ -38,7 +64,7 @@ export function ChordSheet({
   return (
     <div className="space-y-4">
       {/* Header: title + meta on the left, transpose + edit on the right */}
-      <div className="flex flex-wrap items-start justify-between gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="min-w-0">
           <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
             <span>{title}</span>
@@ -67,29 +93,36 @@ export function ChordSheet({
           )}
         </div>
 
-        <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
-          {!!capo && <span className="mr-2">{t("song.capo")} <strong className="text-foreground">{capo}</strong></span>}
+        <div className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
+          <Button variant="ghost" size="icon-sm" className="sm:size-6" onClick={() => bumpSize(-1)} disabled={sizeIdx === 0} aria-label={t("song.smaller")}>
+            <AArrowDown className="size-4" />
+          </Button>
+          <Button variant="ghost" size="icon-sm" className="sm:size-6" onClick={() => bumpSize(1)} disabled={sizeIdx === SIZES.length - 1} aria-label={t("song.larger")}>
+            <AArrowUp className="size-4" />
+          </Button>
+          <span className="mx-1 h-4 w-px bg-border" />
+          {!!capo && <span className="mr-1">{t("song.capo")} <strong className="text-foreground">{capo}</strong></span>}
           <span>{t("song.key")}</span>
-          <Button variant="ghost" size="icon-xs" onClick={() => setSemitones((s) => s - 1)} aria-label={t("song.transposeDown")}>
-            <Minus className="size-3" />
+          <Button variant="ghost" size="icon-sm" className="sm:size-6" onClick={() => setSemitones((s) => s - 1)} aria-label={t("song.transposeDown")}>
+            <Minus className="size-3.5" />
           </Button>
           <Badge variant="secondary" className={cn("min-w-8 justify-center font-mono font-bold", semitones ? "bg-chord text-background" : "bg-chord-bg text-chord")}>
             {shownKey ?? (semitones > 0 ? `+${semitones}` : semitones)}
           </Badge>
-          <Button variant="ghost" size="icon-xs" onClick={() => setSemitones((s) => s + 1)} aria-label={t("song.transposeUp")}>
-            <Plus className="size-3" />
+          <Button variant="ghost" size="icon-sm" className="sm:size-6" onClick={() => setSemitones((s) => s + 1)} aria-label={t("song.transposeUp")}>
+            <Plus className="size-3.5" />
           </Button>
           {semitones !== initialSemitones && (
-            <Button variant="ghost" size="icon-xs" onClick={() => setSemitones(initialSemitones)} aria-label={t("song.resetKey")}>
-              <RotateCcw className="size-3" />
+            <Button variant="ghost" size="icon-sm" className="sm:size-6" onClick={() => setSemitones(initialSemitones)} aria-label={t("song.resetKey")}>
+              <RotateCcw className="size-3.5" />
             </Button>
           )}
         </div>
       </div>
 
-      <div className="font-mono text-[13px] leading-6 text-lyric">
+      <div className="font-mono text-lyric" style={{ fontSize, lineHeight: 1.85 }}>
         {lines.map((line, i) => {
-          if (line.kind === "blank") return <div key={i} className="h-4" />;
+          if (line.kind === "blank") return <div key={i} style={{ height: fontSize }} />;
           if (line.kind === "comment")
             return (
               <div key={i} className="mt-5 mb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-section first:mt-0">
@@ -102,7 +135,7 @@ export function ChordSheet({
               {line.tokens.map((t, j) => (
                 <span key={j} className="inline-flex flex-col">
                   {hasChords && (
-                    <span className="h-4 leading-4 font-bold text-chord">{t.chord ? <ChordHover chord={t.chord} /> : ""}</span>
+                    <span className="font-bold text-chord" style={{ height: fontSize * 1.2, lineHeight: 1.2 }}>{t.chord ? <ChordHover chord={t.chord} /> : ""}</span>
                   )}
                   <span>{t.text || (t.chord ? " " : "")}</span>
                 </span>
