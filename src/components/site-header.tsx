@@ -22,9 +22,9 @@ export async function SiteHeader() {
           acordes
         </Link>
         <nav className="flex items-center gap-0.5 text-sm sm:gap-1">
-          <Button variant="ghost" size="sm" nativeButton={false} render={<Link href="/" />}>{t("nav.songs")}</Button>
           {viewer && (
             <>
+              <Button variant="ghost" size="sm" nativeButton={false} render={<Link href="/" />}>{t("nav.songs")}</Button>
               <Button variant="ghost" size="sm" nativeButton={false} render={<Link href="/setlists" />}>{t("nav.setlists")}</Button>
               <Button variant="ghost" size="sm" nativeButton={false} render={<Link href="/events" />}>{t("nav.events")}</Button>
             </>
@@ -41,8 +41,16 @@ export async function SiteHeader() {
           ) : (
             <>
               <PrefsMenu />
-              <Button variant="outline" size="sm" nativeButton={false} render={<Link href="/login" />}>
-                <LogIn className="size-4" /> {t("nav.signIn")}
+              <Button
+                variant="ghost"
+                size="icon"
+                className="text-muted-foreground"
+                nativeButton={false}
+                render={<Link href="/login" />}
+                aria-label={t("nav.signIn")}
+                title={t("nav.signIn")}
+              >
+                <LogIn className="size-4" />
               </Button>
             </>
           )}
