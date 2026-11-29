@@ -18,12 +18,14 @@ function parseSong(formData: FormData) {
     const v = String(formData.get(k) ?? "").trim();
     return v === "" ? null : Number(v);
   };
+  const str = (k: string) => String(formData.get(k) ?? "").trim();
   return {
     title: String(formData.get("title") ?? "").trim(),
     artist: String(formData.get("artist") ?? "").trim() || null,
     key: String(formData.get("key") ?? "").trim() || null,
     capo: num("capo") ?? 0,
     tempo: num("tempo"),
+    time_sig: /^\d{1,2}\/\d{1,2}$/.test(str("time_sig")) ? str("time_sig") : null,
     tags,
     content: String(formData.get("content") ?? ""),
     scripture: String(formData.get("scripture") ?? "").trim() || null,

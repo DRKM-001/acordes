@@ -5,6 +5,7 @@ export type Song = {
   key: string | null;
   capo: number | null;
   tempo: number | null;
+  time_sig: string | null;
   tags: string[] | null;
   content: string;
   scripture: string | null;

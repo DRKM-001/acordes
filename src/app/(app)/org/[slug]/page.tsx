@@ -16,6 +16,7 @@ import {
   leaveOrg,
   removeMember,
   renameOrg,
+  inviteByEmail,
   revokeInvite,
   setMemberRole,
 } from "@/lib/org/actions";
@@ -32,8 +33,15 @@ type MemberRow = {
   profiles: { display_name: string | null; avatar_url: string | null } | null;
 };
 
-export default async function OrgPage({ params }: PageProps<"/org/[slug]">) {
+export default async function OrgPage({
+  params,
+  searchParams,
+}: PageProps<"/org/[slug]">) {
   const { slug } = await params;
+  const sp = await searchParams;
+  const inviteStatus = typeof sp.invite === "string" ? sp.invite : null;
+  const inviteTo = typeof sp.to === "string" ? sp.to : "";
+  const inviteMsg = typeof sp.m === "string" ? sp.m : "";
   const orgs = await getMyOrgs();
   const org = orgs.find((o) => o.slug === slug);
   if (!org) notFound();
@@ -257,6 +265,43 @@ export default async function OrgPage({ params }: PageProps<"/org/[slug]">) {
                   );
                 })}
               </ul>
+            )}
+            <form
+              action={inviteByEmail.bind(null, org.id, org.slug, org.name)}
+              className="flex flex-wrap items-center gap-2"
+            >
+              <input
+                type="email"
+                name="email"
+                required
+                placeholder={t("orgPage.emailPlaceholder")}
+                className="h-8 min-w-0 flex-1 rounded-md border bg-background px-2 font-mono text-xs"
+              />
+              <select
+                name="role"
+                className="h-8 rounded-md border bg-background px-2 font-mono text-xs"
+              >
+                <option value="member">{t("orgPage.asMember")}</option>
+                <option value="admin">{t("orgPage.asAdmin")}</option>
+              </select>
+              <Button type="submit" size="sm">
+                {t("orgPage.sendInvite")}
+              </Button>
+            </form>
+            {inviteStatus === "sent" && (
+              <p className="font-mono text-xs text-muted-foreground">
+                {t("orgPage.inviteSent")} {inviteTo}
+              </p>
+            )}
+            {inviteStatus === "invalid" && (
+              <p className="font-mono text-xs text-destructive">
+                {t("orgPage.inviteInvalid")}
+              </p>
+            )}
+            {inviteStatus === "error" && (
+              <p className="font-mono text-xs text-destructive">
+                {t("orgPage.inviteError")} {inviteMsg}
+              </p>
             )}
             <form
               action={createInvite.bind(null, org.id, org.slug)}

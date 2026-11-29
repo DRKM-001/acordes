@@ -4,12 +4,13 @@ import { useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { parseContent, transposeKey } from "@/lib/chords";
+import { parseContent, transposeKey, nashville, structureMap } from "@/lib/chords";
+import { ExportMenu } from "@/components/export-menu";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n/client";
 import { ShareButton } from "@/components/share-button";
 import { ChordHover } from "@/components/chord-hover";
-import { Minus, Pencil, Plus, RotateCcw, AArrowDown, AArrowUp, BookOpen, ExternalLink, FileDown } from "lucide-react";
+import { Minus, Pencil, Plus, RotateCcw, AArrowDown, AArrowUp, BookOpen, ExternalLink, Play, Hash, Clock3 } from "lucide-react";
 
 const SIZES = [12, 13, 15, 17, 19, 22];
 const SIZE_KEY = "acordes:sheet-size";
@@ -39,6 +40,8 @@ export function ChordSheet({
   initialSemitones = 0,
   scripture,
   referenceUrl,
+  tempo,
+  timeSig,
   notes,
   sharePath,
 }: {
@@ -52,10 +55,13 @@ export function ChordSheet({
   initialSemitones?: number;
   scripture?: string | null;
   referenceUrl?: string | null;
+  tempo?: number | null;
+  timeSig?: string | null;
   notes?: string | null;
   sharePath?: string | null;
 }) {
   const [semitones, setSemitones] = useState(initialSemitones);
+  const [numbers, setNumbers] = useState(false);
   const t = useT();
 
   // text size, remembered on this device (localStorage as an external store)
@@ -69,6 +75,7 @@ export function ChordSheet({
   const preferFlats = /b$|^F$|^Bb|^Eb|^Ab|^Db/.test(songKey ?? "");
   const lines = parseContent(content, semitones, preferFlats);
   const shownKey = transposeKey(songKey, semitones);
+  const structure = structureMap(content);
 
   return (
     <div className="space-y-4">
@@ -84,13 +91,14 @@ export function ChordSheet({
                 size="icon-sm"
                 className="text-muted-foreground hover:text-foreground"
                 nativeButton={false}
-                render={<a href={`${sharePath}/print${shownKey ? `?key=${encodeURIComponent(shownKey)}` : ""}`} target="_blank" rel="noopener" />}
-                aria-label={t("print.button")}
-                title={t("print.save")}
+                render={<Link href={`${sharePath}/play${shownKey ? `?key=${encodeURIComponent(shownKey)}` : ""}`} />}
+                aria-label={t("perform.title")}
+                title={t("perform.title")}
               >
-                <FileDown className="size-4" />
+                <Play className="size-4" />
               </Button>
             )}
+            {sharePath && <ExportMenu basePath={sharePath} keyName={shownKey} />}
             {editHref && (
               <Button
                 variant="ghost"
@@ -105,6 +113,16 @@ export function ChordSheet({
             )}
           </h1>
           {artist && <p className="text-sm text-muted-foreground">{artist}</p>}
+          {(tempo || timeSig || structure.length > 0) && (
+            <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 font-mono text-[11px] text-muted-foreground/80">
+              {(tempo || timeSig) && (
+                <span className="inline-flex items-center gap-1">
+                  <Clock3 className="size-3" /> {[tempo ? `${tempo} bpm` : null, timeSig].filter(Boolean).join(" · ")}
+                </span>
+              )}
+              {structure.length > 0 && <span>{structure.join(" · ")}</span>}
+            </div>
+          )}
           {(scripture || referenceUrl) && (
             <div className="mt-1 flex flex-wrap gap-x-3 text-xs text-muted-foreground">
               {scripture && <span className="inline-flex items-center gap-1"><BookOpen className="size-3" /> {scripture}</span>}
@@ -133,6 +151,18 @@ export function ChordSheet({
           <Button variant="ghost" size="icon-sm" className="sm:size-6" onClick={() => bumpSize(1)} disabled={sizeIdx === SIZES.length - 1} aria-label={t("song.larger")}>
             <AArrowUp className="size-4" />
           </Button>
+          {songKey && (
+            <Button
+              variant={numbers ? "secondary" : "ghost"}
+              size="icon-sm"
+              className="sm:size-6"
+              onClick={() => setNumbers((n) => !n)}
+              aria-label={t("song.numbers")}
+              title={t("song.numbers")}
+            >
+              <Hash className="size-4" />
+            </Button>
+          )}
           <span className="mx-1 h-4 w-px bg-border" />
           {!!capo && <span className="mr-1">{t("song.capo")} <strong className="text-foreground">{capo}</strong></span>}
           <span>{t("song.key")}</span>
@@ -172,7 +202,7 @@ export function ChordSheet({
               {line.tokens.map((t, j) => (
                 <span key={j} className="inline-flex flex-col">
                   {hasChords && (
-                    <span className="font-bold text-chord" style={{ height: fontSize * 1.2, lineHeight: 1.2 }}>{t.chord ? <ChordHover chord={t.chord} /> : ""}</span>
+                    <span className="font-bold text-chord" style={{ height: fontSize * 1.2, lineHeight: 1.2 }}>{t.chord ? (numbers ? nashville(t.chord, shownKey) : <ChordHover chord={t.chord} />) : ""}</span>
                   )}
                   <span>{t.text || (t.chord ? " " : "")}</span>
                 </span>

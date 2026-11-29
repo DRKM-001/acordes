@@ -84,6 +84,8 @@ export default async function SongPage({ params }: PageProps<"/songs/[id]">) {
           songKey={song.key}
           capo={song.capo}
           scripture={song.scripture}
+          tempo={song.tempo}
+          timeSig={song.time_sig}
           referenceUrl={song.reference_url}
           notes={song.notes}
           editHref={canEdit ? `/songs/${song.id}/edit` : null}

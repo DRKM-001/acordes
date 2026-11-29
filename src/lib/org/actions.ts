@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { ORG_COOKIE, getMyOrgs } from "./server";
 import type { OrgRole } from "@/lib/types";
 import { slugify } from "./slug";
+import { emailTemplate, sendEmail } from "@/lib/email";
 
 async function remember(slug: string) {
   (await cookies()).set(ORG_COOKIE, slug, {
@@ -139,4 +140,53 @@ export async function deleteOrg(orgId: string) {
   (await cookies()).delete(ORG_COOKIE);
   revalidatePath("/", "layout");
   redirect("/setlists");
+}
+
+/** Email someone a join link (creates a fresh invite token for them). */
+export async function inviteByEmail(
+  orgId: string,
+  slug: string,
+  orgName: string,
+  formData: FormData,
+) {
+  const email = String(formData.get("email") ?? "")
+    .trim()
+    .toLowerCase();
+  const role =
+    String(formData.get("role") ?? "member") === "admin" ? "admin" : "member";
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))
+    redirect(`/org/${slug}?invite=invalid`);
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  const { data: inv, error } = await supabase
+    .from("org_invites")
+    .insert({ org_id: orgId, role, created_by: user?.id ?? null })
+    .select("token")
+    .single();
+  if (error || !inv) redirect(`/org/${slug}?invite=error`);
+  const url = `${process.env.NEXT_PUBLIC_SITE_URL ?? "https://acordes.io"}/join/${inv.token}`;
+  try {
+    await sendEmail({
+      to: email,
+      subject: `Te invitaron a ${orgName} · acordes`,
+      html: emailTemplate({
+        es: `Te invitaron a unirte a <strong>${orgName}</strong> en acordes — las listas y eventos del grupo. Acepta la invitación; si no tienes cuenta, crea una con este correo.`,
+        cta: "Aceptar invitación",
+        url,
+        foot: "El enlace caduca en 30 días. Si no esperabas esta invitación, puedes ignorar este mensaje.",
+        en: `You've been invited to join ${orgName} on acordes:`,
+        ctaEn: "accept invitation",
+        footEn:
+          "The link expires in 30 days. If you weren't expecting this, you can ignore this message.",
+      }),
+    });
+  } catch (e) {
+    redirect(
+      `/org/${slug}?invite=error&m=${encodeURIComponent(e instanceof Error ? e.message : "failed")}`,
+    );
+  }
+  revalidatePath(`/org/${slug}`);
+  redirect(`/org/${slug}?invite=sent&to=${encodeURIComponent(email)}`);
 }

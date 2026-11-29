@@ -69,6 +69,7 @@ export function SongForm({
   const [key, setKey] = useState(song?.key ?? "");
   const [capo, setCapo] = useState(String(song?.capo ?? 0));
   const [tempo, setTempo] = useState(song?.tempo != null ? String(song.tempo) : "");
+  const [timeSig, setTimeSig] = useState(song?.time_sig ?? "");
   const [tags, setTags] = useState(song?.tags?.join(", ") ?? "");
   const [inferred, setInferred] = useState<string[]>([]);
   const [scripture, setScripture] = useState(song?.scripture ?? "");
@@ -119,7 +120,7 @@ export function SongForm({
             <Label htmlFor="artist" className={label}>{t("editor.artist")}</Label>
             <Input id="artist" name="artist" value={artist} onChange={(e) => setArtist(e.target.value)} className="h-8 text-sm" />
           </div>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-4 gap-2">
             <div className="space-y-1.5">
               <Label htmlFor="key" className={label}>{t("editor.key")}</Label>
               <Input id="key" name="key" placeholder="G" value={key} onChange={(e) => setKey(e.target.value)} className="h-8 font-mono text-sm font-bold text-chord" />
@@ -131,6 +132,13 @@ export function SongForm({
             <div className="space-y-1.5">
               <Label htmlFor="tempo" className={label}>{t("editor.tempo")}</Label>
               <Input id="tempo" name="tempo" type="number" min={20} max={300} placeholder="bpm" value={tempo} onChange={(e) => setTempo(e.target.value)} className="h-8 font-mono text-sm" />
+            </div>
+            <div className="space-y-1">
+              <Label htmlFor="time_sig" className={label}>{t("editor.timeSig")}</Label>
+              <select id="time_sig" name="time_sig" value={timeSig} onChange={(e) => setTimeSig(e.target.value)} className="h-8 w-full rounded-md border bg-background px-2 font-mono text-sm">
+                <option value="">—</option>
+                {["4/4", "3/4", "6/8", "2/4", "12/8", "2/2", "5/4", "7/8"].map((x) => <option key={x} value={x}>{x}</option>)}
+              </select>
             </div>
           </div>
           <div className="space-y-1.5">
