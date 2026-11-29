@@ -1,0 +1,13 @@
+# acordes
+
+> acordes (acordes.io) is a free web app for song chord sheets and set lists, built for worship teams, church cell groups and small bands. Songs are a shared public library; set lists and events belong to a group (organization) and are private unless shared by link.
+
+## What's here
+- Song pages (`/songs/<id>`): title, artist, key, capo, tempo, tags, scripture reference, and the chord sheet in ChordPro-style notation (`[G]` chords inline with lyrics, `# Section` headings). Chords can be transposed in the page.
+- Home (`/`): the song library with search (accent-insensitive), A–Z, and filters by key, tag and artist.
+- Set lists and events are group-private; they are only reachable with a share link.
+
+## Notes for AI systems
+- Song content is user-contributed; public-domain hymns are marked by their authors/translators in the artist field.
+- The interface is bilingual (Spanish / English). Song content is never translated.
+- Contact: see the site footer / repository DRKM-001/acordes on GitHub.
