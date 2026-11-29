@@ -16,6 +16,7 @@ import {
   setSetlistPublic,
 } from "@/app/(app)/setlists/actions";
 import { LinkSharing } from "@/components/link-sharing";
+import { WarmPages } from "@/components/warm-setlist";
 import { KeySelect } from "@/components/key-select";
 import type { Setlist, SetlistSong, Song } from "@/lib/types";
 import { getT } from "@/lib/i18n/server";
@@ -133,8 +134,10 @@ export default async function SetlistPage({
   const setAll = setAllKeysInSetlist.bind(null, id);
   const isMinor = (k: string | null) => !!k && /m$/.test(k) && !/maj/.test(k);
 
+  const warm = (items ?? []).map((_, i) => `/setlists/${id}/play?i=${i + 1}`);
   return (
     <Container>
+      <WarmPages urls={warm} />
       <div className="mx-auto max-w-2xl space-y-4">
         <div className="min-w-0">
           <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">

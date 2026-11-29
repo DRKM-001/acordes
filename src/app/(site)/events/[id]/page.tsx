@@ -19,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { ConfirmSubmit } from "@/components/confirm-submit";
 import { ShareButton } from "@/components/share-button";
 import { LinkSharing } from "@/components/link-sharing";
+import { WarmPages } from "@/components/warm-setlist";
 import { KeySelect } from "@/components/key-select";
 import { EventFields } from "@/components/event-fields";
 import {
@@ -146,8 +147,10 @@ export default async function EventPage({ params }: PageProps<"/events/[id]">) {
   const isMinor = (k: string | null) => !!k && /m$/.test(k) && !/maj/.test(k);
   const d = event.starts_at ? new Date(event.starts_at) : null;
 
+  const warm = Array.from({ length: songCount }, (_, i) => `/events/${id}/play?i=${i + 1}`);
   return (
     <Container>
+      <WarmPages urls={warm} />
       <div className="mx-auto max-w-2xl space-y-5">
         <div className="min-w-0">
           <h1 className="flex flex-wrap items-center gap-2 text-2xl font-semibold tracking-tight">

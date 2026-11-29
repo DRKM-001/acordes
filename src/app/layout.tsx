@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { GoogleTagManager } from "@next/third-parties/google";
+import { SwRegister } from "@/components/sw-register";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -112,7 +113,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           }}
         />
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
-          <LocaleProvider locale={locale}>{children}</LocaleProvider>
+          <SwRegister />
+        <LocaleProvider locale={locale}>{children}</LocaleProvider>
         </ThemeProvider>
       </body>
     </html>
