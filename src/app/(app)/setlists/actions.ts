@@ -92,3 +92,14 @@ export async function setSetlistPublic(setlistId: string, isPublic: boolean) {
   revalidatePath(`/setlists/${setlistId}`);
   revalidatePath("/setlists");
 }
+
+/** Persist a new order (ids = song ids in their new sequence). */
+export async function reorderSetlist(setlistId: string, orderedSongIds: string[]) {
+  const supabase = await createClient();
+  await Promise.all(
+    orderedSongIds.map((songId, pos) =>
+      supabase.from("setlist_songs").update({ position: pos }).eq("setlist_id", setlistId).eq("song_id", songId)
+    )
+  );
+  revalidatePath(`/setlists/${setlistId}`);
+}

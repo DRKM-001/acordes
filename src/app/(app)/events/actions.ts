@@ -180,3 +180,10 @@ export async function setEventItemKey(
     .eq("id", itemId);
   revalidatePath(`/events/${eventId}`);
 }
+
+/** Persist a new program order (ids = event_items ids). */
+export async function reorderEvent(eventId: string, orderedItemIds: string[]) {
+  const supabase = await createClient();
+  await Promise.all(orderedItemIds.map((id, pos) => supabase.from("event_items").update({ position: pos }).eq("id", id)));
+  revalidatePath(`/events/${eventId}`);
+}

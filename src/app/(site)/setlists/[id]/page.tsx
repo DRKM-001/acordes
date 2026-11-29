@@ -14,9 +14,11 @@ import {
   setSongKeyInSetlist,
   setAllKeysInSetlist,
   setSetlistPublic,
+  reorderSetlist,
 } from "@/app/(app)/setlists/actions";
 import { LinkSharing } from "@/components/link-sharing";
 import { WarmPages } from "@/components/warm-setlist";
+import { SortableRows } from "@/components/sortable-rows";
 import { KeySelect } from "@/components/key-select";
 import type { Setlist, SetlistSong, Song } from "@/lib/types";
 import { getT } from "@/lib/i18n/server";
@@ -64,7 +66,7 @@ export async function generateMetadata({
       title: setlist.name,
       description,
       url: `/setlists/${id}`,
-          },
+    },
     twitter: { card: "summary_large_image", title: setlist.name, description },
   };
 }
@@ -167,7 +169,13 @@ export default async function SetlistPage({
                 size="icon-sm"
                 className="text-muted-foreground hover:text-foreground"
                 nativeButton={false}
-                render={<a href={`/setlists/${id}/print`} target="_blank" rel="noopener" />}
+                render={
+                  <a
+                    href={`/setlists/${id}/print`}
+                    target="_blank"
+                    rel="noopener"
+                  />
+                }
                 aria-label={t("print.button")}
                 title={t("print.save")}
               >
@@ -226,79 +234,82 @@ export default async function SetlistPage({
             {t("setlist.noSongs")}
           </div>
         ) : (
-          <ol className="divide-y font-mono text-[13px]">
-            {items.map((it, i) => {
-              const s = it.songs;
-              if (!s) return null;
-              const removeSong = removeSongFromSetlist.bind(
-                null,
-                id,
-                it.song_id,
-              );
-              const setKey = setSongKeyInSetlist.bind(null, id, it.song_id);
-              return (
-                <li
-                  key={it.song_id}
-                  className="flex items-center gap-3 px-2 py-1.5"
-                >
-                  <span className="w-6 shrink-0 text-right text-muted-foreground/60 tabular-nums">
-                    {i + 1}
-                  </span>
-                  <Link
-                    href={`/songs/${s.id}`}
-                    className="min-w-0 flex-1 truncate hover:underline"
-                  >
-                    <span className="text-foreground">{s.title}</span>
-                    {s.artist && (
-                      <span className="text-muted-foreground">
-                        {" "}
-                        — {s.artist}
-                      </span>
-                    )}
-                  </Link>
-                  <span className="flex shrink-0 items-center gap-3 text-xs text-muted-foreground">
-                    {!!s.capo && (
-                      <span>
-                        {t("common.capo")} {s.capo}
-                      </span>
-                    )}
-                    {isOwner ? (
-                      <form action={setKey} className="inline-flex">
-                        <KeySelect
-                          value={it.key_override ?? ""}
-                          original={s.key}
-                          minor={isMinor(s.key)}
-                          label={t("setlist.songKey")}
-                        />
-                      </form>
-                    ) : (
-                      <span className="w-6 text-right font-bold text-chord">
-                        {it.key_override ?? s.key ?? ""}
-                      </span>
-                    )}
-                    {it.key_override && s.key && it.key_override !== s.key && (
-                      <span className="text-[10px] text-muted-foreground/70">
-                        ({s.key})
-                      </span>
-                    )}
-                  </span>
-                  {isOwner && (
-                    <form action={removeSong}>
-                      <Button
-                        variant="ghost"
-                        size="icon-xs"
-                        type="submit"
-                        className="text-muted-foreground"
-                        aria-label={t("setlist.remove")}
+          <SortableRows
+            className="divide-y font-mono text-[13px]"
+            enabled={isOwner}
+            onReorder={reorderSetlist.bind(null, id)}
+            items={items
+              .filter((it) => it.songs)
+              .map((it) => {
+                const s = it.songs!;
+                const removeSong = removeSongFromSetlist.bind(
+                  null,
+                  id,
+                  it.song_id,
+                );
+                const setKey = setSongKeyInSetlist.bind(null, id, it.song_id);
+                return {
+                  id: it.song_id,
+                  node: (
+                    <div className="flex items-center gap-3">
+                      <Link
+                        href={`/songs/${s.id}`}
+                        className="min-w-0 flex-1 truncate hover:underline"
                       >
-                        <X className="size-3.5" />
-                      </Button>
-                    </form>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
+                        <span className="text-foreground">{s.title}</span>
+                        {s.artist && (
+                          <span className="text-muted-foreground">
+                            {" "}
+                            — {s.artist}
+                          </span>
+                        )}
+                      </Link>
+                      <span className="flex shrink-0 items-center gap-3 text-xs text-muted-foreground">
+                        {!!s.capo && (
+                          <span>
+                            {t("common.capo")} {s.capo}
+                          </span>
+                        )}
+                        {isOwner ? (
+                          <form action={setKey} className="inline-flex">
+                            <KeySelect
+                              value={it.key_override ?? ""}
+                              original={s.key}
+                              minor={isMinor(s.key)}
+                              label={t("setlist.songKey")}
+                            />
+                          </form>
+                        ) : (
+                          <span className="w-6 text-right font-bold text-chord">
+                            {it.key_override ?? s.key ?? ""}
+                          </span>
+                        )}
+                        {it.key_override &&
+                          s.key &&
+                          it.key_override !== s.key && (
+                            <span className="text-[10px] text-muted-foreground/70">
+                              ({s.key})
+                            </span>
+                          )}
+                      </span>
+                      {isOwner && (
+                        <form action={removeSong}>
+                          <Button
+                            variant="ghost"
+                            size="icon-xs"
+                            type="submit"
+                            className="text-muted-foreground"
+                            aria-label={t("setlist.remove")}
+                          >
+                            <X className="size-3.5" />
+                          </Button>
+                        </form>
+                      )}
+                    </div>
+                  ),
+                };
+              })}
+          />
         )}
 
         {isOwner && addable.length > 0 && (
