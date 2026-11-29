@@ -20,14 +20,16 @@ export default async function EditSongPage({ params, searchParams }: PageProps<"
   const remove = deleteSong.bind(null, id);
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold tracking-tight">Edit song</h1>
-        <form action={remove}>
-          <Button variant="destructive" size="sm" type="submit">Delete</Button>
-        </form>
-      </div>
-      <SongForm action={update} song={song} error={error} />
-    </div>
+    <SongForm
+      action={update}
+      song={song}
+      error={error}
+      heading="Edit song"
+      footer={
+        <Button variant="ghost" size="sm" className="w-full text-destructive" formAction={remove}>
+          Delete song
+        </Button>
+      }
+    />
   );
 }

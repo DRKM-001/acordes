@@ -1,3 +1,4 @@
+import { Container } from "@/components/container";
 import Link from "next/link";
 import { Plus, CalendarDays } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
@@ -6,20 +7,25 @@ import type { Setlist } from "@/lib/types";
 
 export const metadata = { title: "Set lists" };
 
-export default async function SetlistsPage() {
+export default async function SetlistsPage({ searchParams }: PageProps<"/setlists">) {
+  const sp = await searchParams;
+  const mine = sp.mine === "1";
   const supabase = await createClient();
-  const { data: setlists } = await supabase
+  const { data: { user } } = await supabase.auth.getUser();
+  let query = supabase
     .from("setlists")
     .select("id, name, event_date, notes")
-    .order("event_date", { ascending: false, nullsFirst: false })
-    .returns<Pick<Setlist, "id" | "name" | "event_date" | "notes">[]>();
+    .order("event_date", { ascending: false, nullsFirst: false });
+  if (mine && user) query = query.eq("created_by", user.id);
+  const { data: setlists } = await query.returns<Pick<Setlist, "id" | "name" | "event_date" | "notes">[]>();
 
   return (
+    <Container>
     <div className="space-y-6">
       <div className="flex items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Set lists</h1>
-          <p className="text-sm text-muted-foreground">Songs grouped for a gathering.</p>
+          <h1 className="text-2xl font-semibold tracking-tight">{mine ? "My set lists" : "Set lists"}</h1>
+          <p className="text-sm text-muted-foreground">{mine ? "Set lists you've made." : "Songs grouped for a gathering."}</p>
         </div>
         <Button size="sm" render={<Link href="/setlists/new" />}>
           <Plus className="size-4" /> New set list
@@ -50,5 +56,6 @@ export default async function SetlistsPage() {
         </ul>
       )}
     </div>
+    </Container>
   );
 }

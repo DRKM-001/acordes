@@ -2,9 +2,13 @@
 
 import { parseContent } from "@/lib/chords";
 
+// Subtle paper grain (SVG noise), tiled.
+const GRAIN =
+  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.6 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E\")";
+
 /**
- * A "writing paper" editor for chord sheets. Renders a ruled-paper textarea in
- * write mode and the parsed chord sheet in preview mode. The textarea is always
+ * A sheet of paper for chord sheets. Write mode shows a plain textarea on the
+ * sheet; preview mode renders the parsed chord sheet. The textarea stays
  * mounted (hidden in preview) so the form submission includes its value.
  */
 export function ChordPaper({
@@ -13,6 +17,8 @@ export function ChordPaper({
   onChange,
   placeholder,
   mode,
+  title,
+  artist,
   songKey,
   capo,
 }: {
@@ -21,15 +27,33 @@ export function ChordPaper({
   onChange: (v: string) => void;
   placeholder?: string;
   mode: "write" | "preview";
+  title?: string;
+  artist?: string;
   songKey: string | null;
   capo: number | null;
 }) {
   const lines = parseContent(value);
 
   return (
-    <div className="relative min-h-[70vh] overflow-hidden rounded-xl border bg-card shadow-sm">
-      {/* red margin line, like a notebook */}
-      <div className="pointer-events-none absolute inset-y-0 left-10 w-px bg-destructive/30" aria-hidden />
+    <div className="relative min-h-[75vh] rounded-lg border border-border/60 bg-white shadow-md ring-1 ring-black/5 dark:bg-card dark:ring-white/5">
+      {/* grain */}
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 rounded-lg opacity-[0.06] mix-blend-multiply dark:opacity-[0.08] dark:mix-blend-screen"
+        style={{ backgroundImage: GRAIN }}
+      />
+
+      {/* header on the sheet */}
+      <div className="relative px-10 pt-10 sm:px-14">
+        <div className="min-h-7 text-2xl font-semibold tracking-tight text-foreground">
+          {title || <span className="text-muted-foreground/40">Untitled</span>}
+        </div>
+        <div className="mt-1 flex flex-wrap gap-x-4 text-sm text-muted-foreground">
+          {artist && <span>{artist}</span>}
+          {songKey && <span>Key <strong className="text-foreground">{songKey}</strong></span>}
+          {!!capo && <span>Capo <strong className="text-foreground">{capo}</strong></span>}
+        </div>
+      </div>
 
       <textarea
         name={name}
@@ -38,28 +62,22 @@ export function ChordPaper({
         placeholder={placeholder}
         spellCheck={false}
         className={[
-          "block h-full min-h-[70vh] w-full resize-y bg-transparent px-14 py-6 font-mono text-sm leading-7 outline-none",
-          "placeholder:text-muted-foreground/50",
-          "[background-image:repeating-linear-gradient(to_bottom,transparent_0,transparent_27px,color-mix(in_oklch,var(--border),transparent_30%)_27px,color-mix(in_oklch,var(--border),transparent_30%)_28px)]",
-          "[background-position:0_24px]",
+          "relative block min-h-[60vh] w-full resize-y bg-transparent px-10 py-8 font-mono text-[15px] leading-7 text-foreground outline-none sm:px-14",
+          "placeholder:text-muted-foreground/40",
           mode === "preview" ? "hidden" : "",
         ].join(" ")}
       />
 
       {mode === "preview" && (
-        <div className="px-14 py-6 font-mono text-sm leading-7">
-          <div className="mb-4 flex gap-4 text-xs text-muted-foreground">
-            {songKey && <span>Key <strong className="text-foreground">{songKey}</strong></span>}
-            {!!capo && <span>Capo <strong className="text-foreground">{capo}</strong></span>}
-          </div>
+        <div className="relative px-10 py-8 font-mono text-[15px] leading-7 sm:px-14">
           {value.trim() === "" ? (
-            <p className="text-muted-foreground/60">Nothing to preview yet.</p>
+            <p className="text-muted-foreground/50">Nothing to preview yet.</p>
           ) : (
             lines.map((line, i) => {
               if (line.kind === "blank") return <div key={i} className="h-7" />;
               if (line.kind === "comment")
                 return (
-                  <div key={i} className="mt-4 mb-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                  <div key={i} className="mt-5 mb-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                     {line.tokens[0]?.text}
                   </div>
                 );

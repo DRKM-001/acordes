@@ -1,3 +1,4 @@
+import { Container } from "@/components/container";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { X, CalendarDays } from "lucide-react";
@@ -35,6 +36,7 @@ export default async function SetlistPage({ params }: PageProps<"/setlists/[id]"
   const remove = deleteSetlist.bind(null, id);
 
   return (
+    <Container>
     <div className="mx-auto max-w-3xl space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
@@ -107,5 +109,6 @@ export default async function SetlistPage({ params }: PageProps<"/setlists/[id]"
         </>
       )}
     </div>
+    </Container>
   );
 }

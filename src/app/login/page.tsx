@@ -1,3 +1,4 @@
+import { Container } from "@/components/container";
 import Link from "next/link";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -16,6 +17,7 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const nextQs = `next=${encodeURIComponent(next)}`;
 
   return (
+    <Container>
     <div className="mx-auto max-w-sm">
       <Card>
         <CardHeader>
@@ -62,5 +64,6 @@ export default async function LoginPage({ searchParams }: PageProps<"/login">) {
         </CardContent>
       </Card>
     </div>
+    </Container>
   );
 }

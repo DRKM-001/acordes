@@ -1,3 +1,4 @@
+import { Container } from "@/components/container";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -10,6 +11,7 @@ export default async function NewSetlistPage({ searchParams }: PageProps<"/setli
   const sp = await searchParams;
   const error = typeof sp.error === "string" ? sp.error : null;
   return (
+    <Container>
     <div className="mx-auto max-w-xl space-y-6">
       <h1 className="text-2xl font-semibold tracking-tight">New set list</h1>
       <form action={createSetlist} className="space-y-4">
@@ -29,5 +31,6 @@ export default async function NewSetlistPage({ searchParams }: PageProps<"/setli
         <Button type="submit">Create set list</Button>
       </form>
     </div>
+    </Container>
   );
 }

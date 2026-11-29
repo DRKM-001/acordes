@@ -1,3 +1,4 @@
+import { Container } from "@/components/container";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Pencil } from "lucide-react";
@@ -18,6 +19,7 @@ export default async function SongPage({ params }: PageProps<"/songs/[id]">) {
   const canEdit = user && user.id === song.created_by;
 
   return (
+    <Container>
     <article className="mx-auto max-w-3xl space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
@@ -37,5 +39,6 @@ export default async function SongPage({ params }: PageProps<"/songs/[id]">) {
       </div>
       <ChordSheet content={song.content} songKey={song.key} capo={song.capo} />
     </article>
+    </Container>
   );
 }
