@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Container } from "@/components/container";
 import { Pencil, Plus, Search, Trash2, Eye, EyeOff } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { deleteSong } from "@/app/(app)/songs/actions";
@@ -28,7 +29,7 @@ export default async function MySongsPage({ searchParams }: PageProps<"/manage">
   const { data: songs } = await query.returns<Row[]>();
 
   return (
-    <div className="flex flex-1 flex-col gap-6 p-4 sm:p-6">
+    <Container className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">{t("manager.mySongs")}</h1>
@@ -106,6 +107,6 @@ export default async function MySongsPage({ searchParams }: PageProps<"/manage">
           </table>
         </div>
       )}
-    </div>
+    </Container>
   );
 }

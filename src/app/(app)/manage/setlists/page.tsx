@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Container } from "@/components/container";
 import { CalendarDays, Plus, Trash2, ExternalLink } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { deleteSetlist } from "@/app/(app)/setlists/actions";
@@ -22,7 +23,7 @@ export default async function MySetlistsPage() {
     .returns<Row[]>();
 
   return (
-    <div className="flex flex-1 flex-col gap-6 p-4 sm:p-6">
+    <Container className="space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">{t("manager.mySetlists")}</h1>
@@ -81,6 +82,6 @@ export default async function MySetlistsPage() {
           </table>
         </div>
       )}
-    </div>
+    </Container>
   );
 }

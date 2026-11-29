@@ -1,3 +1,4 @@
+import { Container } from "@/components/container";
 import { getViewer } from "@/lib/profile";
 import { updateProfile, removeAvatar } from "./actions";
 import { UserAvatar } from "@/components/user-menu";
@@ -17,7 +18,7 @@ export default async function SettingsPage({ searchParams }: PageProps<"/manage/
   const { t } = await getT();
 
   return (
-    <div className="flex flex-1 flex-col gap-6 p-4 sm:p-6">
+    <Container className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">{t("settings.title")}</h1>
         <p className="text-sm text-muted-foreground">{t("settings.subtitle")}</p>
@@ -63,6 +64,6 @@ export default async function SettingsPage({ searchParams }: PageProps<"/manage/
           </form>
         </CardContent>
       </Card>
-    </div>
+    </Container>
   );
 }

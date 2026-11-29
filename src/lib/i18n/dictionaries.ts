@@ -65,7 +65,6 @@ const en = {
   "login.newHere": "New here?",
 
   // manager / sidebar
-  "manager.tagline": "song manager",
   "manager.mine": "Mine",
   "manager.create": "Create",
   "manager.publicSite": "Public site",
@@ -141,14 +140,6 @@ const en = {
   "editor.untitled": "Untitled",
   "editor.nothing": "Nothing to preview yet.",
 
-  // breadcrumbs
-  "crumb.manage": "Manage",
-  "crumb.mySongs": "My songs",
-  "crumb.mySetlists": "My set lists",
-  "crumb.settings": "Settings",
-  "crumb.addSong": "Add song",
-  "crumb.editSong": "Edit song",
-  "crumb.newSetlist": "New set list",
 } as const;
 
 export type DictKey = keyof typeof en;
@@ -210,7 +201,6 @@ const es: Dict = {
   "login.haveAccount": "¿Ya tienes cuenta?",
   "login.newHere": "¿Eres nuevo?",
 
-  "manager.tagline": "administrador",
   "manager.mine": "Míos",
   "manager.create": "Crear",
   "manager.publicSite": "Sitio público",
@@ -283,13 +273,6 @@ const es: Dict = {
   "editor.untitled": "Sin título",
   "editor.nothing": "Aún no hay nada que mostrar.",
 
-  "crumb.manage": "Administrar",
-  "crumb.mySongs": "Mis canciones",
-  "crumb.mySetlists": "Mis listas",
-  "crumb.settings": "Ajustes",
-  "crumb.addSong": "Agregar canción",
-  "crumb.editSong": "Editar canción",
-  "crumb.newSetlist": "Nueva lista",
 };
 
 export const dictionaries: Record<Locale, Dict> = { en, es };
