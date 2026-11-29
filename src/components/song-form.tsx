@@ -13,6 +13,7 @@ import { Label } from "@/components/ui/label";
 import { Container } from "@/components/container";
 import { ChordPaper } from "@/components/chord-paper";
 import { SheetDropzone, type ParsedSong } from "@/components/sheet-dropzone";
+import { EnrichButton } from "@/components/enrich-button";
 import type { Song } from "@/lib/types";
 import { useT } from "@/lib/i18n/client";
 
@@ -189,6 +190,10 @@ export function SongForm({
           <div className="space-y-2 border-t pt-4">
             <p className={label}>{t("drop.title")}</p>
             <SheetDropzone onParsed={applyParsed} />
+            <EnrichButton
+              get={() => ({ title, artist, key, content })}
+              onParsed={(p) => applyParsed(p, { replace: false })}
+            />
             {inferred.length > 0 && (
               <p className="font-mono text-[11px] leading-5 text-muted-foreground">
                 {t("drop.inferred")} <span className="text-foreground">{inferred.join(", ")}</span>
