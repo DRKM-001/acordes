@@ -2,10 +2,11 @@
 
 import { useEffect } from "react";
 import { useSearchParams } from "next/navigation";
+import { Printer, X } from "lucide-react";
 import { useT } from "@/lib/i18n/client";
 
-/** Toolbar for the paper view. `?auto=1` opens the print/PDF dialog as soon as the page is ready. */
-export function PrintTrigger() {
+/** Floating controls for the paper view. `?auto=1` opens the print/PDF dialog as soon as the page is ready. */
+export function PrintTrigger({ backHref }: { backHref?: string }) {
   const t = useT();
   const sp = useSearchParams();
   const auto = sp.get("auto") === "1";
@@ -15,10 +16,26 @@ export function PrintTrigger() {
     return () => window.clearTimeout(id);
   }, [auto]);
   return (
-    <div className="print-toolbar">
-      <span>{t("print.hint")}</span>
-      <button type="button" onClick={() => window.print()}>
-        {t("print.save")}
+    <div className="print-fab">
+      <button
+        type="button"
+        onClick={() => window.print()}
+        title={t("print.save")}
+        aria-label={t("print.save")}
+      >
+        <Printer size={18} />
+        <span>PDF</span>
+      </button>
+      <button
+        type="button"
+        className="print-fab-icon"
+        onClick={() =>
+          backHref ? (window.location.href = backHref) : window.close()
+        }
+        title={t("filter.close")}
+        aria-label={t("filter.close")}
+      >
+        <X size={18} />
       </button>
     </div>
   );

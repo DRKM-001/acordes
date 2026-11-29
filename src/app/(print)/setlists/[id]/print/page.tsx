@@ -45,9 +45,8 @@ export default async function SetlistPrintPage({
   if (!setlist) notFound();
   const { t } = await getT();
   const songs = (items ?? []).filter((i) => i.songs);
-  const site = (
-    process.env.NEXT_PUBLIC_SITE_URL ?? "https://acordes.io"
-  ).replace(/^https?:\/\//, "");
+  const base = process.env.NEXT_PUBLIC_SITE_URL ?? "https://acordes.io";
+  const site = base.replace(/^https?:\/\//, "");
   return (
     <Suspense>
       <section className="print-song">
@@ -82,6 +81,12 @@ export default async function SetlistPrintPage({
             </li>
           ))}
         </ol>
+        <footer className="print-footer">
+          <span className="wordmark">♪ acordes</span>
+          <span>
+            {setlist.name} · {site}
+          </span>
+        </footer>
       </section>
       {songs.map((it, i) => (
         <PrintSheet
@@ -91,14 +96,10 @@ export default async function SetlistPrintPage({
           semitones={semitonesBetween(it.songs.key, it.key_override)}
           keyLabel={t("filter.key")}
           capoLabel={t("common.capo")}
+          url={`${base}/songs/${it.songs.id}`}
+          footer={`${setlist.name} · ${i + 1}/${songs.length}`}
         />
       ))}
-      <footer className="print-footer">
-        <span className="wordmark">♪ acordes</span>
-        <span>
-          {setlist.name} · {site}
-        </span>
-      </footer>
     </Suspense>
   );
 }

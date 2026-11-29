@@ -10,7 +10,7 @@ export default function PrintLayout({
   return (
     <div className="print-root">
       <PrintTrigger />
-      {children}
+      <div className="print-stack">{children}</div>
     </div>
   );
 }

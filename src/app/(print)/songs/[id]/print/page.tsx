@@ -38,9 +38,7 @@ export default async function SongPrintPage({
   const { t } = await getT();
   const key = typeof sp.key === "string" ? sp.key : null;
   const semitones = key ? semitonesBetween(song.key, key) : 0;
-  const site = (
-    process.env.NEXT_PUBLIC_SITE_URL ?? "https://acordes.io"
-  ).replace(/^https?:\/\//, "");
+  const base = process.env.NEXT_PUBLIC_SITE_URL ?? "https://acordes.io";
   return (
     <Suspense>
       <PrintSheet
@@ -48,13 +46,8 @@ export default async function SongPrintPage({
         semitones={semitones}
         keyLabel={t("filter.key")}
         capoLabel={t("common.capo")}
+        url={`${base}/songs/${song.id}`}
       />
-      <footer className="print-footer">
-        <span className="wordmark">♪ acordes</span>
-        <span>
-          {site}/songs/{song.id}
-        </span>
-      </footer>
     </Suspense>
   );
 }
