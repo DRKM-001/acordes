@@ -7,6 +7,10 @@ export type Song = {
   tempo: number | null;
   tags: string[] | null;
   content: string;
+  scripture: string | null;
+  ccli: string | null;
+  reference_url: string | null;
+  notes: string | null;
   is_public: boolean;
   created_by: string | null;
   created_at: string;

@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Plus, CalendarDays, ListMusic } from "lucide-react";
 import { Container } from "@/components/container";
 import { Button } from "@/components/ui/button";
+import { ShareButton } from "@/components/share-button";
 import { createClient } from "@/lib/supabase/server";
 import type { Setlist } from "@/lib/types";
 import { getT } from "@/lib/i18n/server";
@@ -55,9 +56,12 @@ export default async function SetlistsPage() {
                     href={`/setlists/${s.id}`}
                     className="flex h-full flex-col gap-3 rounded-lg border bg-card p-4 transition-colors hover:border-foreground/30 hover:bg-muted/30"
                   >
-                    <div className="min-w-0">
-                      <div className="truncate font-semibold tracking-tight">{s.name}</div>
-                      {s.notes && <div className="mt-0.5 line-clamp-2 text-sm text-muted-foreground">{s.notes}</div>}
+                    <div className="flex min-w-0 items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="truncate font-semibold tracking-tight">{s.name}</div>
+                        {s.notes && <div className="mt-0.5 line-clamp-2 text-sm text-muted-foreground">{s.notes}</div>}
+                      </div>
+                      <ShareButton path={`/setlists/${s.id}`} title={s.name} size="icon-xs" className="-mt-1 -mr-1 shrink-0" />
                     </div>
                     {shown.length > 0 && (
                       <ol className="space-y-0.5 font-mono text-[11.5px] leading-5">

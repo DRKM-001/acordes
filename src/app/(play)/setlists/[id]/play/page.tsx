@@ -41,6 +41,9 @@ export default async function PlayPage({ params, searchParams }: PageProps<"/set
           content={song.content}
           songKey={song.key}
           capo={song.capo}
+          scripture={song.scripture}
+          referenceUrl={song.reference_url}
+          notes={song.notes}
           initialSemitones={semitonesBetween(song.key, item.key_override)}
         />
       </main>

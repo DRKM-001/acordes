@@ -16,9 +16,21 @@ Output format (ChordPro-style, one song):
 - Blank line between sections.
 - Do not add anything that is not on the sheet. Do not add commentary.
 
-Return ONLY a JSON object with these keys:
-{"title": string|null, "artist": string|null, "key": string|null, "capo": number|null, "tempo": number|null, "content": string}
-Infer "key" from the chords only if it is clear (e.g. first/last chord); otherwise null. "capo" only if written on the sheet.`;
+Metadata: after transcribing, fill in what the sheet does not show if you recognise the song with confidence:
+- "title": printed title; if none, the song's real title if you recognise it; otherwise the first lyric line (no chords, normal capitalisation).
+- "artist": printed credit; otherwise the original artist, writer or band if you are confident (e.g. "Marcos Witt", "Hillsong en Español"). Null if unsure.
+- "key": from the sheet, or inferred from the chord progression (first/last chord, cadences). Use "m" for minor (e.g. "Am").
+- "capo": only if written on the sheet.
+- "tempo": approximate BPM if you know the song or the sheet says so; else null.
+- "tags": 2–5 short lowercase tags in the lyrics' language: language ("español"/"english"), theme (adoración, alabanza, navidad, oración…), style (lento, alegre, himno…).
+- "scripture": the Bible passage the song is based on or quotes (e.g. "Salmo 23", "Isaiah 6:3"), if printed or if you are confident; else null.
+- "ccli": the CCLI song number if printed on the sheet; else null (do not guess numbers).
+- "reference_url": null (do not invent links).
+- "inferred": the list of keys above that you filled from knowledge rather than from the sheet (e.g. ["artist","tempo","tags"]). Title first-line fallback counts as inferred.
+Never invent lyrics or chords that are not on the sheet.
+
+Return ONLY a JSON object:
+{"title": string|null, "artist": string|null, "key": string|null, "capo": number|null, "tempo": number|null, "tags": string[], "content": string, "scripture": string|null, "ccli": string|null, "reference_url": null, "inferred": string[]}`;
 
 export async function POST(req: Request) {
   const supabase = await createClient();
@@ -76,15 +88,25 @@ export async function POST(req: Request) {
   if (!match) return NextResponse.json({ error: "Could not read the sheet", raw: text.slice(0, 500) }, { status: 422 });
   try {
     const parsed = JSON.parse(match[0]) as {
-      title?: string | null; artist?: string | null; key?: string | null; capo?: number | null; tempo?: number | null; content?: string;
+      title?: string | null; artist?: string | null; key?: string | null; capo?: number | null; tempo?: number | null;
+      tags?: unknown; content?: string; inferred?: unknown; scripture?: string | null; ccli?: string | number | null;
     };
+    const tags = Array.isArray(parsed.tags)
+      ? parsed.tags.map((x) => String(x).trim().toLowerCase()).filter(Boolean).slice(0, 6)
+      : [];
+    const inferred = Array.isArray(parsed.inferred) ? parsed.inferred.map(String) : [];
     return NextResponse.json({
       title: parsed.title ?? null,
       artist: parsed.artist ?? null,
       key: parsed.key ?? null,
       capo: typeof parsed.capo === "number" ? parsed.capo : null,
-      tempo: typeof parsed.tempo === "number" ? parsed.tempo : null,
+      tempo: typeof parsed.tempo === "number" ? Math.round(parsed.tempo) : null,
+      tags,
       content: String(parsed.content ?? "").trim(),
+      scripture: parsed.scripture ? String(parsed.scripture).trim() : null,
+      ccli: parsed.ccli != null && String(parsed.ccli).trim() ? String(parsed.ccli).trim() : null,
+      reference_url: null,
+      inferred,
     });
   } catch {
     return NextResponse.json({ error: "Could not read the sheet", raw: text.slice(0, 500) }, { status: 422 });

@@ -1,7 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useActionState, useState } from "react";
+import { ChevronDown } from "lucide-react";
+import { Textarea } from "@/components/ui/textarea";
+import Link from "next/link";
+import { useFormStatus } from "react-dom";
+import type { SongActionState } from "@/app/(app)/songs/actions";
 import { Button } from "@/components/ui/button";
+import { Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Container } from "@/components/container";
@@ -17,22 +23,44 @@ That saved a [D]wretch like [G]me
 # Chorus
 [C]My chains are [G]gone, I've been set [D]free`;
 
+function SubmitButton({ label }: { label: string }) {
+  const { pending } = useFormStatus();
+  return (
+    <Button type="submit" size="sm" className="w-full" disabled={pending}>
+      {pending ? <Loader2 className="size-4 animate-spin" /> : null}
+      {label}
+    </Button>
+  );
+}
+
+/** First lyric line with chords stripped — used when a sheet has no visible title. */
+function firstLyricLine(content: string) {
+  for (const raw of content.split(/\r?\n/)) {
+    const line = raw.replace(/\[[^\]]*\]/g, "").replace(/[\/|]+/g, " ").replace(/\s+/g, " ").trim();
+    if (!line || raw.trim().startsWith("#")) continue;
+    const words = line.split(" ").slice(0, 7).join(" ");
+    return words.charAt(0).toUpperCase() + words.slice(1).toLowerCase();
+  }
+  return "";
+}
+
 export function SongForm({
   action,
   song,
-  error,
   heading,
   submitLabel = "Save song",
-  footer,
+  aside,
 }: {
-  action: (formData: FormData) => Promise<void>;
+  action: (prev: SongActionState, formData: FormData) => Promise<SongActionState>;
   song?: Partial<Song>;
-  error?: string | null;
   heading: string;
   submitLabel?: string;
-  footer?: React.ReactNode;
+  /** Rendered under the save button, outside the main form (e.g. a delete form). */
+  aside?: React.ReactNode;
 }) {
   const t = useT();
+  const [state, formAction] = useActionState(action, {} as SongActionState);
+  const [allowDuplicate, setAllowDuplicate] = useState(false);
   const [content, setContent] = useState(song?.content ?? "");
   const [mode, setMode] = useState<"write" | "preview">("write");
   const [title, setTitle] = useState(song?.title ?? "");
@@ -40,14 +68,34 @@ export function SongForm({
   const [key, setKey] = useState(song?.key ?? "");
   const [capo, setCapo] = useState(String(song?.capo ?? 0));
   const [tempo, setTempo] = useState(song?.tempo != null ? String(song.tempo) : "");
+  const [tags, setTags] = useState(song?.tags?.join(", ") ?? "");
+  const [inferred, setInferred] = useState<string[]>([]);
+  const [scripture, setScripture] = useState(song?.scripture ?? "");
+  const [ccli, setCcli] = useState(song?.ccli ?? "");
+  const [refUrl, setRefUrl] = useState(song?.reference_url ?? "");
+  const [notes, setNotes] = useState(song?.notes ?? "");
+  const [moreOpen, setMoreOpen] = useState(!!(song?.scripture || song?.ccli || song?.reference_url || song?.notes));
 
   function applyParsed(p: ParsedSong) {
-    if (p.title && !title) setTitle(p.title);
+    const fallback = p.title || firstLyricLine(p.content);
+    if (fallback && !title) setTitle(fallback);
     if (p.artist && !artist) setArtist(p.artist);
     if (p.key && !key) setKey(p.key);
     if (p.capo != null && (capo === "" || capo === "0")) setCapo(String(p.capo));
     if (p.tempo != null && !tempo) setTempo(String(p.tempo));
+    if (p.tags?.length) {
+      setTags((cur) => {
+        const have = new Set(cur.split(",").map((x) => x.trim().toLowerCase()).filter(Boolean));
+        const merged = [...have, ...p.tags.filter((x) => !have.has(x))];
+        return merged.join(", ");
+      });
+    }
     if (p.content) setContent((c) => (c.trim() ? `${c.trimEnd()}\n\n${p.content}` : p.content));
+    if (p.scripture && !scripture) setScripture(p.scripture);
+    if (p.ccli && !ccli) setCcli(p.ccli);
+    if (p.reference_url && !refUrl) setRefUrl(p.reference_url);
+    if (p.scripture || p.ccli || p.reference_url) setMoreOpen(true);
+    setInferred(p.inferred ?? []);
     setMode("write");
   }
 
@@ -55,7 +103,8 @@ export function SongForm({
 
   return (
     <Container>
-      <form action={action} className="grid gap-8 lg:grid-cols-[260px_minmax(0,1fr)]">
+      <form action={formAction} className="grid gap-8 lg:grid-cols-[260px_minmax(0,1fr)]">
+        {allowDuplicate && <input type="hidden" name="allow_duplicate" value="1" />}
         {/* Details */}
         <aside className="space-y-5 lg:sticky lg:top-20 lg:self-start">
           <h1 className="text-lg font-semibold tracking-tight">{heading}</h1>
@@ -84,7 +133,7 @@ export function SongForm({
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="tags" className={label}>{t("editor.tags")}</Label>
-            <Input id="tags" name="tags" placeholder={t("editor.tagsPlaceholder")} defaultValue={song?.tags?.join(", ") ?? ""} className="h-8 font-mono text-sm" />
+            <Input id="tags" name="tags" placeholder={t("editor.tagsPlaceholder")} value={tags} onChange={(e) => setTags(e.target.value)} className="h-8 font-mono text-sm" />
             <p className="font-mono text-[11px] text-muted-foreground">{t("editor.tagsHint")}</p>
           </div>
           <label className="flex items-center gap-2 text-sm">
@@ -92,9 +141,58 @@ export function SongForm({
             {t("editor.visible")}
           </label>
 
+          {/* More metadata (collapsed by default) */}
+          <div className="border-t pt-3">
+            <button
+              type="button"
+              onClick={() => setMoreOpen((o) => !o)}
+              className={label + " flex w-full items-center justify-between"}
+              aria-expanded={moreOpen}
+            >
+              {t("editor.more")}
+              <ChevronDown className={"size-3.5 transition-transform " + (moreOpen ? "rotate-180" : "")} />
+            </button>
+            {/* always submit the values, even when collapsed */}
+            {!moreOpen && (
+              <>
+                <input type="hidden" name="scripture" value={scripture} />
+                <input type="hidden" name="ccli" value={ccli} />
+                <input type="hidden" name="reference_url" value={refUrl} />
+                <input type="hidden" name="notes" value={notes} />
+              </>
+            )}
+            {moreOpen && (
+              <div className="mt-3 space-y-4">
+                <div className="space-y-1.5">
+                  <Label htmlFor="scripture" className={label}>{t("editor.scripture")}</Label>
+                  <Input id="scripture" name="scripture" placeholder={t("editor.scripturePlaceholder")} value={scripture} onChange={(e) => setScripture(e.target.value)} className="h-8 text-sm" />
+                </div>
+                <div className="grid grid-cols-[1fr_1.4fr] gap-2">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="ccli" className={label}>CCLI</Label>
+                    <Input id="ccli" name="ccli" inputMode="numeric" value={ccli} onChange={(e) => setCcli(e.target.value)} className="h-8 font-mono text-sm" />
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label htmlFor="reference_url" className={label}>{t("editor.link")}</Label>
+                    <Input id="reference_url" name="reference_url" type="url" inputMode="url" placeholder="youtube.com/…" value={refUrl} onChange={(e) => setRefUrl(e.target.value)} className="h-8 text-sm" />
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor="notes" className={label}>{t("editor.notes")}</Label>
+                  <Textarea id="notes" name="notes" rows={3} placeholder={t("editor.notesPlaceholder")} value={notes} onChange={(e) => setNotes(e.target.value)} className="font-mono text-[12px]" />
+                </div>
+              </div>
+            )}
+          </div>
+
           <div className="space-y-2 border-t pt-4">
             <p className={label}>{t("drop.title")}</p>
             <SheetDropzone onParsed={applyParsed} />
+            {inferred.length > 0 && (
+              <p className="font-mono text-[11px] leading-5 text-muted-foreground">
+                {t("drop.inferred")} <span className="text-foreground">{inferred.join(", ")}</span>
+              </p>
+            )}
           </div>
 
           <div className="space-y-1.5 border-t pt-4 font-mono text-[11px] leading-5 text-muted-foreground">
@@ -104,10 +202,20 @@ export function SongForm({
             <p>{t("editor.hint2")}</p>
           </div>
 
-          {error && <p className="text-sm text-destructive">{error}</p>}
+          {state.error && <p className="font-mono text-[11px] text-destructive">{state.error}</p>}
+          {state.duplicate && !allowDuplicate && (
+            <div className="space-y-2 rounded-md border border-chord/40 bg-chord-bg p-2.5 font-mono text-[11px] leading-5">
+              <p>
+                {t("editor.duplicate")}{" "}
+                <Link href={`/songs/${state.duplicate.id}`} className="font-bold underline">{state.duplicate.title}</Link>
+              </p>
+              <Button type="button" size="xs" variant="outline" onClick={() => setAllowDuplicate(true)}>
+                {t("editor.saveAnyway")}
+              </Button>
+            </div>
+          )}
           <div className="space-y-2">
-            <Button type="submit" size="sm" className="w-full">{submitLabel}</Button>
-            {footer}
+            <SubmitButton label={submitLabel} />
           </div>
         </aside>
 
@@ -146,6 +254,7 @@ export function SongForm({
           />
         </div>
       </form>
+      {aside && <div className="mt-2 lg:w-[260px]">{aside}</div>}
     </Container>
   );
 }

@@ -12,7 +12,12 @@ export type ParsedSong = {
   key: string | null;
   capo: number | null;
   tempo: number | null;
+  tags: string[];
   content: string;
+  scripture: string | null;
+  ccli: string | null;
+  reference_url: string | null;
+  inferred: string[];
 };
 
 const MAX_EDGE = 1600;
@@ -36,19 +41,13 @@ export function SheetDropzone({ onParsed }: { onParsed: (song: ParsedSong) => vo
   const [error, setError] = useState<string | null>(null);
   const input = useRef<HTMLInputElement>(null);
 
-  const addFiles = useCallback((list: FileList | File[]) => {
-    const imgs = Array.from(list).filter((f) => f.type.startsWith("image/"));
-    setFiles((prev) => [...prev, ...imgs].slice(0, 8));
-    setError(null);
-  }, []);
-
-  async function parse() {
-    if (!files.length) return;
+  const parse = useCallback(async (list: File[]) => {
+    if (!list.length) return;
     setBusy(true);
     setError(null);
     try {
       const fd = new FormData();
-      for (const f of files) fd.append("images", await shrink(f), f.name.replace(/\.[^.]+$/, "") + ".jpg");
+      for (const f of list) fd.append("images", await shrink(f), f.name.replace(/\.[^.]+$/, "") + ".jpg");
       const res = await fetch("/api/parse-song", { method: "POST", body: fd });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error ?? "Failed");
@@ -59,21 +58,31 @@ export function SheetDropzone({ onParsed }: { onParsed: (song: ParsedSong) => vo
     } finally {
       setBusy(false);
     }
-  }
+  }, [onParsed]);
+
+  // Adding images starts reading right away (all pages dropped together go as one song).
+  const addFiles = useCallback((list: FileList | File[]) => {
+    const imgs = Array.from(list).filter((f) => f.type.startsWith("image/")).slice(0, 8);
+    if (!imgs.length) return;
+    setFiles(imgs);
+    setError(null);
+    void parse(imgs);
+  }, [parse]);
 
   return (
     <div className="space-y-2">
       <div
         role="button"
         tabIndex={0}
-        onClick={() => input.current?.click()}
+        onClick={() => !busy && input.current?.click()}
         onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && input.current?.click()}
         onDragOver={(e) => { e.preventDefault(); setOver(true); }}
         onDragLeave={() => setOver(false)}
-        onDrop={(e) => { e.preventDefault(); setOver(false); addFiles(e.dataTransfer.files); }}
+        onDrop={(e) => { e.preventDefault(); setOver(false); if (!busy) addFiles(e.dataTransfer.files); }}
         className={cn(
           "flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed px-3 py-5 text-center transition-colors",
-          over ? "border-chord bg-chord-bg" : "border-border hover:border-foreground/40 hover:bg-muted/40"
+          over ? "border-chord bg-chord-bg" : "border-border hover:border-foreground/40 hover:bg-muted/40",
+          busy && "pointer-events-none opacity-60"
         )}
       >
         <ImagePlus className="size-4 text-muted-foreground" />
@@ -84,7 +93,7 @@ export function SheetDropzone({ onParsed }: { onParsed: (song: ParsedSong) => vo
           accept="image/*"
           multiple
           className="hidden"
-          onChange={(e) => e.target.files && addFiles(e.target.files)}
+          onChange={(e) => { if (e.target.files) addFiles(e.target.files); e.target.value = ""; }}
         />
       </div>
 
@@ -94,26 +103,34 @@ export function SheetDropzone({ onParsed }: { onParsed: (song: ParsedSong) => vo
             <li key={i} className="relative">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={URL.createObjectURL(f)} alt="" className="size-12 rounded-md border object-cover" />
-              <button
+              {!busy && <button
                 type="button"
                 onClick={() => setFiles((p) => p.filter((_, j) => j !== i))}
                 className="absolute -top-1.5 -right-1.5 rounded-full border bg-background p-0.5 text-muted-foreground hover:text-foreground"
                 aria-label={t("drop.remove")}
               >
                 <X className="size-3" />
-              </button>
+              </button>}
             </li>
           ))}
         </ul>
       )}
 
-      {files.length > 0 && (
-        <Button type="button" size="sm" variant="outline" className="w-full" onClick={parse} disabled={busy}>
-          {busy ? <Loader2 className="size-4 animate-spin" /> : null}
-          {busy ? t("drop.parsing") : t("drop.parse", { n: files.length })}
-        </Button>
+      {busy && (
+        <p className="flex items-center gap-2 font-mono text-[11px] text-muted-foreground">
+          <Loader2 className="size-3.5 animate-spin" /> {t("drop.parsing")}
+        </p>
       )}
-      {error && <p className="font-mono text-[11px] text-destructive">{error}</p>}
+      {error && !busy && (
+        <div className="space-y-1.5">
+          <p className="font-mono text-[11px] text-destructive">{error}</p>
+          {files.length > 0 && (
+            <Button type="button" size="xs" variant="outline" onClick={() => void parse(files)}>
+              {t("drop.retry")}
+            </Button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

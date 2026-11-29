@@ -4,6 +4,7 @@ import { Pencil, Plus, Search, Trash2, Eye, EyeOff } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { deleteSong } from "@/app/(app)/songs/actions";
 import { Button } from "@/components/ui/button";
+import { ConfirmSubmit } from "@/components/confirm-submit";
 import { Input } from "@/components/ui/input";
 import type { Song } from "@/lib/types";
 import { getT } from "@/lib/i18n/server";
@@ -98,9 +99,9 @@ export default async function MySongsPage({ searchParams }: PageProps<"/manage">
                         <Pencil className="size-3.5" />
                       </Button>
                       <form action={remove} className="inline">
-                        <Button variant="ghost" size="icon-xs" type="submit" className="text-muted-foreground hover:text-destructive" aria-label={t("action.delete")}>
+                        <ConfirmSubmit variant="ghost" size="icon-xs" className="text-muted-foreground hover:text-destructive" aria-label={t("action.delete")} message={t("action.deleteConfirm", { title: s.title })}>
                           <Trash2 className="size-3.5" />
-                        </Button>
+                        </ConfirmSubmit>
                       </form>
                     </td>
                   </tr>

@@ -4,9 +4,7 @@ import { getT } from "@/lib/i18n/server";
 
 export const metadata = { title: "Add song" };
 
-export default async function NewSongPage({ searchParams }: PageProps<"/songs/new">) {
-  const sp = await searchParams;
-  const error = typeof sp.error === "string" ? sp.error : null;
+export default async function NewSongPage() {
   const { t } = await getT();
-  return <SongForm action={createSong} error={error} heading={t("editor.addTitle")} submitLabel={t("editor.add")} />;
+  return <SongForm action={createSong} heading={t("editor.addTitle")} submitLabel={t("editor.add")} />;
 }

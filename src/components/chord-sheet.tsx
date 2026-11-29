@@ -7,8 +7,9 @@ import { Badge } from "@/components/ui/badge";
 import { parseContent, transposeKey } from "@/lib/chords";
 import { cn } from "@/lib/utils";
 import { useT } from "@/lib/i18n/client";
+import { ShareButton } from "@/components/share-button";
 import { ChordHover } from "@/components/chord-hover";
-import { Minus, Pencil, Plus, RotateCcw, AArrowDown, AArrowUp } from "lucide-react";
+import { Minus, Pencil, Plus, RotateCcw, AArrowDown, AArrowUp, BookOpen, ExternalLink } from "lucide-react";
 
 const SIZES = [12, 13, 15, 17, 19, 22];
 const SIZE_KEY = "acordes:sheet-size";
@@ -36,6 +37,10 @@ export function ChordSheet({
   capo,
   editHref,
   initialSemitones = 0,
+  scripture,
+  referenceUrl,
+  notes,
+  sharePath,
 }: {
   title: string;
   artist: string | null;
@@ -45,6 +50,10 @@ export function ChordSheet({
   capo: number | null;
   editHref?: string | null;
   initialSemitones?: number;
+  scripture?: string | null;
+  referenceUrl?: string | null;
+  notes?: string | null;
+  sharePath?: string | null;
 }) {
   const [semitones, setSemitones] = useState(initialSemitones);
   const t = useT();
@@ -68,6 +77,7 @@ export function ChordSheet({
         <div className="min-w-0">
           <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
             <span>{title}</span>
+            {sharePath && <ShareButton path={sharePath} title={title} />}
             {editHref && (
               <Button
                 variant="ghost"
@@ -82,6 +92,16 @@ export function ChordSheet({
             )}
           </h1>
           {artist && <p className="text-sm text-muted-foreground">{artist}</p>}
+          {(scripture || referenceUrl) && (
+            <div className="mt-1 flex flex-wrap gap-x-3 text-xs text-muted-foreground">
+              {scripture && <span className="inline-flex items-center gap-1"><BookOpen className="size-3" /> {scripture}</span>}
+              {referenceUrl && (
+                <a href={referenceUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 hover:text-foreground hover:underline">
+                  <ExternalLink className="size-3" /> {new URL(referenceUrl).hostname.replace(/^www\./, "")}
+                </a>
+              )}
+            </div>
+          )}
           {!!tags?.length && (
             <div className="mt-1 flex flex-wrap gap-x-3 text-xs text-muted-foreground/80">
               {tags.map((t) => (
@@ -119,6 +139,10 @@ export function ChordSheet({
           )}
         </div>
       </div>
+
+      {notes && (
+        <p className="rounded-md border border-chord/30 bg-chord-bg px-3 py-2 font-mono text-[12px] leading-5 whitespace-pre-line text-foreground/90">{notes}</p>
+      )}
 
       <div className="font-mono text-lyric" style={{ fontSize, lineHeight: 1.85 }}>
         {lines.map((line, i) => {

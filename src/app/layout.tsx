@@ -8,9 +8,20 @@ import { getLocale } from "@/lib/i18n/server";
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
 
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://acordes.rovelo-ga.workers.dev";
+
 export const metadata: Metadata = {
+  metadataBase: new URL(SITE_URL),
   title: { default: "acordes", template: "%s · acordes" },
   description: "A shared home for song chords and set lists.",
+  openGraph: {
+    type: "website",
+    siteName: "acordes",
+    title: "acordes",
+    description: "Song chords & set lists, in one place.",
+    images: [{ url: "/og.png", width: 1200, height: 630, alt: "acordes" }],
+  },
+  twitter: { card: "summary_large_image", title: "acordes", description: "Song chords & set lists, in one place.", images: ["/og.png"] },
   manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, statusBarStyle: "black-translucent", title: "acordes" },
   icons: { icon: "/icon.svg", apple: "/apple-touch-icon.png" },

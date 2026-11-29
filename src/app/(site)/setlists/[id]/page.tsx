@@ -1,13 +1,37 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import type { Metadata } from "next";
 import { X, Trash2, Plus, Play } from "lucide-react";
 import { Container } from "@/components/container";
 import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/components/ui/button";
+import { ConfirmSubmit } from "@/components/confirm-submit";
+import { ShareButton } from "@/components/share-button";
 import { addSongToSetlist, removeSongFromSetlist, deleteSetlist, setSongKeyInSetlist, setAllKeysInSetlist } from "@/app/(app)/setlists/actions";
 import { KeySelect } from "@/components/key-select";
 import type { Setlist, SetlistSong, Song } from "@/lib/types";
 import { getT } from "@/lib/i18n/server";
+
+export async function generateMetadata({ params }: PageProps<"/setlists/[id]">): Promise<Metadata> {
+  const { id } = await params;
+  const supabase = await createClient();
+  const [{ data: setlist }, { data: rows }] = await Promise.all([
+    supabase.from("setlists").select("name, event_date").eq("id", id).maybeSingle<Pick<Setlist, "name" | "event_date">>(),
+    supabase.from("setlist_songs").select("position, key_override, songs(title, key)").eq("setlist_id", id).order("position")
+      .returns<{ position: number; key_override: string | null; songs: { title: string; key: string | null } | null }[]>(),
+  ]);
+  if (!setlist) return { title: "Set list" };
+  const songs = (rows ?? []).filter((r) => r.songs);
+  const list = songs.slice(0, 6).map((r, i) => `${i + 1}. ${r.songs!.title}${(r.key_override ?? r.songs!.key) ? ` (${r.key_override ?? r.songs!.key})` : ""}`).join("  ");
+  const more = songs.length > 6 ? `  +${songs.length - 6}` : "";
+  const description = `${songs.length} song${songs.length === 1 ? "" : "s"}${setlist.event_date ? ` · ${setlist.event_date}` : ""}${list ? ` — ${list}${more}` : ""}`;
+  return {
+    title: setlist.name,
+    description,
+    openGraph: { type: "website", title: setlist.name, description, url: `/setlists/${id}` },
+    twitter: { card: "summary_large_image", title: setlist.name, description },
+  };
+}
 
 export default async function SetlistPage({ params }: PageProps<"/setlists/[id]">) {
   const { id } = await params;
@@ -44,6 +68,7 @@ export default async function SetlistPage({ params }: PageProps<"/setlists/[id]"
         <div className="min-w-0">
           <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
             <span>{setlist.name}</span>
+            <ShareButton path={`/setlists/${id}`} title={setlist.name} />
             {!!items?.length && (
               <Button size="sm" className="ml-1" nativeButton={false} render={<Link href={`/setlists/${id}/play`} />}>
                 <Play className="size-3.5" /> {t("setlist.play")}
@@ -51,9 +76,9 @@ export default async function SetlistPage({ params }: PageProps<"/setlists/[id]"
             )}
             {isOwner && (
               <form action={remove} className="inline-flex">
-                <Button variant="ghost" size="icon-sm" type="submit" className="text-muted-foreground hover:text-destructive" aria-label={t("setlist.delete")}>
+                <ConfirmSubmit variant="ghost" size="icon-sm" className="text-muted-foreground hover:text-destructive" aria-label={t("setlist.delete")} message={t("action.deleteConfirm", { title: setlist.name })}>
                   <Trash2 className="size-4" />
-                </Button>
+                </ConfirmSubmit>
               </form>
             )}
           </h1>
