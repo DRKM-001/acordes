@@ -102,7 +102,12 @@ export function PrintSheet({
         })}
       </div>
       <footer className="print-footer">
-        <span className="wordmark">♪ acordes.io/canciones</span>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          className="print-logo"
+          src="/brand/svg/logo-horizontal-light.svg"
+          alt="acordes"
+        />
         <span>{footerText}</span>
       </footer>
     </section>

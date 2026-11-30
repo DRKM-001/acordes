@@ -5,23 +5,21 @@ import { partsInTz } from "@/lib/tz";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import {
-  Trash2,
   Play,
   Building2,
   CalendarDays,
   MapPin,
   ListMusic,
   Music2,
-  FileDown,
 } from "lucide-react";
 import { Container } from "@/components/container";
 import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/components/ui/button";
-import { ConfirmSubmit } from "@/components/confirm-submit";
 import { ShareButton } from "@/components/share-button";
 import { LinkSharing } from "@/components/link-sharing";
 import { WarmPages } from "@/components/warm-setlist";
 import { SortableRows } from "@/components/sortable-rows";
+import { PageMenu, AddSheet } from "@/components/page-menu";
 import {
   SwipeRow,
   SwipeKeyAction,
@@ -160,6 +158,25 @@ export default async function EventPage({ params }: PageProps<"/events/[id]">) {
     { length: songCount },
     (_, i) => `/events/${id}/play?i=${i + 1}`,
   );
+  const editForm = canEdit ? (
+    <form action={updateEvent.bind(null, id)} className="space-y-4">
+      <EventFields
+        defaults={{
+          name: event.name,
+          date: event.starts_at ? partsInTz(event.starts_at, tz).date : "",
+          time:
+            event.starts_at && partsInTz(event.starts_at, tz).time !== "00:00"
+              ? partsInTz(event.starts_at, tz).time
+              : "",
+          place: event.place,
+          notes: event.notes,
+        }}
+      />
+      <Button type="submit" size="sm">
+        {t("orgPage.save")}
+      </Button>
+    </form>
+  ) : null;
   return (
     <Container>
       <WarmPages urls={warm} />
@@ -187,38 +204,27 @@ export default async function EventPage({ params }: PageProps<"/events/[id]">) {
                 <Play className="size-3.5" /> {t("events.play")}
               </Button>
             )}
-            {songCount > 0 && (
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                className="text-muted-foreground hover:text-foreground"
-                nativeButton={false}
-                render={
-                  <a
-                    href={`/events/${id}/print`}
-                    target="_blank"
-                    rel="noopener"
-                  />
+            <span className="ml-auto">
+              <PageMenu
+                edit={
+                  canEdit
+                    ? { label: t("events.edit"), form: editForm }
+                    : undefined
                 }
-                aria-label={t("print.button")}
-                title={t("print.save")}
-              >
-                <FileDown className="size-4" />
-              </Button>
-            )}
-            {canDelete && (
-              <form action={deleteEvent.bind(null, id)} className="inline-flex">
-                <ConfirmSubmit
-                  variant="ghost"
-                  size="icon-sm"
-                  className="text-muted-foreground hover:text-destructive"
-                  aria-label={t("events.delete")}
-                  message={t("action.deleteConfirm", { title: event.name })}
-                >
-                  <Trash2 className="size-4" />
-                </ConfirmSubmit>
-              </form>
-            )}
+                pdfHref={songCount > 0 ? `/events/${id}/print` : null}
+                remove={
+                  canDelete
+                    ? {
+                        label: t("events.delete"),
+                        confirm: t("action.deleteConfirm", {
+                          title: event.name,
+                        }),
+                        action: deleteEvent.bind(null, id),
+                      }
+                    : undefined
+                }
+              />
+            </span>
           </h1>
           <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono text-xs text-muted-foreground">
             {org && (
@@ -250,13 +256,39 @@ export default async function EventPage({ params }: PageProps<"/events/[id]">) {
         </div>
 
         {/* Program */}
+        <div className="-mb-2 flex items-center justify-between">
+          <h2 className="font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
+            {t("events.programTitle")} · {list.length}
+          </h2>
+          {canEdit && (
+            <AddSheet label={t("nav.add")} defaultOpen={false}>
+              <div className="space-y-2">
+                <SongPicker
+                  items={(setlists ?? []).map((s) => ({
+                    id: s.id,
+                    title: s.name,
+                  }))}
+                  onPick={addSetlistIdToEvent.bind(null, id)}
+                  placeholder={t("events.addSetlist")}
+                  emptyText={t("picker.noMatch")}
+                />
+                <SongPicker
+                  items={songs ?? []}
+                  onPick={addSongIdToEvent.bind(null, id)}
+                  placeholder={t("events.addSong")}
+                  emptyText={t("picker.noMatch")}
+                />
+              </div>
+            </AddSheet>
+          )}
+        </div>
         {!list.length ? (
           <div className="rounded-lg border border-dashed p-10 text-center font-mono text-xs text-muted-foreground">
             {t("events.empty")}
           </div>
         ) : (
           <SortableRows
-            className="divide-y rounded-lg border font-mono text-[13px]"
+            className="divide-y overflow-hidden rounded-lg border font-mono text-[13px]"
             enabled={canEdit}
             onReorder={reorderEvent.bind(null, id)}
             items={list.map((it) => ({
@@ -384,54 +416,6 @@ export default async function EventPage({ params }: PageProps<"/events/[id]">) {
               ),
             }))}
           />
-        )}
-
-        {canEdit && (
-          <div className="grid gap-2 sm:grid-cols-2">
-            <SongPicker
-              items={(setlists ?? []).map((s) => ({ id: s.id, title: s.name }))}
-              onPick={addSetlistIdToEvent.bind(null, id)}
-              placeholder={t("events.addSetlist")}
-              emptyText={t("picker.noMatch")}
-            />
-            <SongPicker
-              items={songs ?? []}
-              onPick={addSongIdToEvent.bind(null, id)}
-              placeholder={t("events.addSong")}
-              emptyText={t("picker.noMatch")}
-            />
-          </div>
-        )}
-
-        {canEdit && (
-          <details className="rounded-lg border p-4">
-            <summary className="cursor-pointer font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
-              {t("events.edit")}
-            </summary>
-            <form
-              action={updateEvent.bind(null, id)}
-              className="mt-4 space-y-4"
-            >
-              <EventFields
-                defaults={{
-                  name: event.name,
-                  date: event.starts_at
-                    ? partsInTz(event.starts_at, tz).date
-                    : "",
-                  time:
-                    event.starts_at &&
-                    partsInTz(event.starts_at, tz).time !== "00:00"
-                      ? partsInTz(event.starts_at, tz).time
-                      : "",
-                  place: event.place,
-                  notes: event.notes,
-                }}
-              />
-              <Button type="submit" size="sm">
-                {t("orgPage.save")}
-              </Button>
-            </form>
-          </details>
         )}
       </div>
     </Container>

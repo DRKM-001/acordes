@@ -33,6 +33,23 @@ export async function createSetlist(formData: FormData) {
   redirect(`/setlists/${data.id}`);
 }
 
+/** Rename / change date / notes. */
+export async function updateSetlist(id: string, formData: FormData) {
+  const name = String(formData.get("name") ?? "").trim();
+  if (!name) return;
+  const supabase = await createClient();
+  await supabase
+    .from("setlists")
+    .update({
+      name,
+      event_date: String(formData.get("event_date") ?? "").trim() || null,
+      notes: String(formData.get("notes") ?? "").trim() || null,
+    })
+    .eq("id", id);
+  revalidatePath(`/setlists/${id}`);
+  revalidatePath("/setlists");
+}
+
 export async function addSongToSetlist(setlistId: string, formData: FormData) {
   return addSongIdToSetlist(setlistId, String(formData.get("song_id") ?? ""));
 }

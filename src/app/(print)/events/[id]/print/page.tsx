@@ -99,7 +99,12 @@ export default async function EventPrintPage({
           })}
         </ol>
         <footer className="print-footer">
-          <span className="wordmark">♪ acordes</span>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            className="print-logo"
+            src="/brand/svg/logo-horizontal-light.svg"
+            alt="acordes"
+          />
           <span>
             {event.name} · {site}
           </span>

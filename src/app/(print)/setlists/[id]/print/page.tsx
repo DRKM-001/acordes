@@ -82,7 +82,12 @@ export default async function SetlistPrintPage({
           ))}
         </ol>
         <footer className="print-footer">
-          <span className="wordmark">♪ acordes</span>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            className="print-logo"
+            src="/brand/svg/logo-horizontal-light.svg"
+            alt="acordes"
+          />
           <span>
             {setlist.name} · {site}
           </span>

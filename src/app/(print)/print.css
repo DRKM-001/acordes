@@ -1,10 +1,11 @@
 /* Paper preview for /songs/[id]/print and /setlists/[id]/print.
    On screen: gray desk with letter-size white sheets. In print: the same sheets, one per page. */
 .print-root {
-  --paper-fg: #1a1916;
-  --paper-muted: #6b6553;
-  --paper-chord: #8a6a2a;
-  --paper-rule: #d9d3c4;
+  /* Brand: charcoal ink, the app's indigo chords (light theme), neutral rules. */
+  --paper-fg: #171717;
+  --paper-muted: #6b6b6b;
+  --paper-chord: #284cac;
+  --paper-rule: #dddddd;
   --sheet-w: 8.5in;
   --sheet-h: 11in;
   --pad-x: 0.6in;
@@ -187,9 +188,15 @@
   padding-top: 6pt;
   border-top: 1px solid var(--paper-rule);
   display: flex;
+  align-items: center;
   justify-content: space-between;
   font-size: 8.5pt;
   color: var(--paper-muted);
+}
+.print-footer .print-logo {
+  display: block;
+  height: 14pt;
+  width: auto;
 }
 .print-footer .wordmark {
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;

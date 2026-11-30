@@ -2,17 +2,17 @@ import Link from "next/link";
 import { BackLink } from "@/components/back-link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { Trash2, Play, Building2, FileDown } from "lucide-react";
+import { Play, Building2 } from "lucide-react";
 import { Container } from "@/components/container";
 import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/components/ui/button";
-import { ConfirmSubmit } from "@/components/confirm-submit";
 import { ShareButton } from "@/components/share-button";
 import {
   addSongIdToSetlist,
   removeSongFromSetlist,
   restoreSongToSetlist,
-  moveSetlist,
+  moveSetlistTo,
+  updateSetlist,
   deleteSetlist,
   setSongKeyInSetlist,
   setAllKeysInSetlist,
@@ -22,6 +22,10 @@ import {
 import { LinkSharing } from "@/components/link-sharing";
 import { WarmPages } from "@/components/warm-setlist";
 import { SortableRows } from "@/components/sortable-rows";
+import { PageMenu, AddSheet } from "@/components/page-menu";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import {
   SwipeRow,
   SwipeKeyAction,
@@ -32,7 +36,6 @@ import { KeySelect } from "@/components/key-select";
 import type { Setlist, SetlistSong, Song } from "@/lib/types";
 import { getT } from "@/lib/i18n/server";
 import { getMyOrgs } from "@/lib/org/server";
-import { MoveSelect } from "@/components/move-select";
 
 export async function generateMetadata({
   params,
@@ -153,6 +156,35 @@ export default async function SetlistPage({
   const isMinor = (k: string | null) => !!k && /m$/.test(k) && !/maj/.test(k);
 
   const warm = (items ?? []).map((_, i) => `/setlists/${id}/play?i=${i + 1}`);
+  const editForm = (
+    <form action={updateSetlist.bind(null, id)} className="space-y-4">
+      <div className="space-y-2">
+        <Label htmlFor="sl-name">{t("newSetlist.name")}</Label>
+        <Input id="sl-name" name="name" required defaultValue={setlist.name} />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="sl-date">{t("newSetlist.date")}</Label>
+        <Input
+          id="sl-date"
+          name="event_date"
+          type="date"
+          defaultValue={setlist.event_date ?? ""}
+        />
+      </div>
+      <div className="space-y-2">
+        <Label htmlFor="sl-notes">{t("newSetlist.notes")}</Label>
+        <Textarea
+          id="sl-notes"
+          name="notes"
+          rows={3}
+          defaultValue={setlist.notes ?? ""}
+        />
+      </div>
+      <Button type="submit" size="sm">
+        {t("orgPage.save")}
+      </Button>
+    </form>
+  );
   return (
     <Container>
       <WarmPages urls={warm} />
@@ -163,7 +195,7 @@ export default async function SetlistPage({
           className="-mb-2"
         />
         <div className="min-w-0">
-          <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
+          <h1 className="flex flex-wrap items-center gap-2 text-2xl font-semibold tracking-tight">
             <span>{setlist.name}</span>
             <ShareButton
               path={`/setlists/${id}`}
@@ -184,38 +216,35 @@ export default async function SetlistPage({
                 <Play className="size-3.5" /> {t("setlist.play")}
               </Button>
             )}
-            {!!items?.length && (
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                className="text-muted-foreground hover:text-foreground"
-                nativeButton={false}
-                render={
-                  <a
-                    href={`/setlists/${id}/print`}
-                    target="_blank"
-                    rel="noopener"
-                  />
+            <span className="ml-auto">
+              <PageMenu
+                edit={
+                  isOwner
+                    ? { label: t("setlist.edit"), form: editForm }
+                    : undefined
                 }
-                aria-label={t("print.button")}
-                title={t("print.save")}
-              >
-                <FileDown className="size-4" />
-              </Button>
-            )}
-            {canDelete && (
-              <form action={remove} className="inline-flex">
-                <ConfirmSubmit
-                  variant="ghost"
-                  size="icon-sm"
-                  className="text-muted-foreground hover:text-destructive"
-                  aria-label={t("setlist.delete")}
-                  message={t("action.deleteConfirm", { title: setlist.name })}
-                >
-                  <Trash2 className="size-4" />
-                </ConfirmSubmit>
-              </form>
-            )}
+                pdfHref={items?.length ? `/setlists/${id}/print` : null}
+                move={
+                  moveTargets.length
+                    ? {
+                        targets: moveTargets,
+                        action: moveSetlistTo.bind(null, id),
+                      }
+                    : undefined
+                }
+                remove={
+                  canDelete
+                    ? {
+                        label: t("setlist.delete"),
+                        confirm: t("action.deleteConfirm", {
+                          title: setlist.name,
+                        }),
+                        action: remove,
+                      }
+                    : undefined
+                }
+              />
+            </span>
           </h1>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
             {org && (
@@ -227,11 +256,6 @@ export default async function SetlistPage({
               <span className="tabular-nums">{setlist.event_date}</span>
             )}
             {setlist.notes && <span>{setlist.notes}</span>}
-            {moveTargets.length > 0 && (
-              <form action={moveSetlist.bind(null, id)} className="inline-flex">
-                <MoveSelect options={moveTargets} label={t("setlist.moveTo")} />
-              </form>
-            )}
             {isOwner && (
               <LinkSharing
                 isPublic={setlist.is_public}
@@ -239,6 +263,22 @@ export default async function SetlistPage({
               />
             )}
           </div>
+        </div>
+
+        <div className="-mb-2 flex items-center justify-between">
+          <h2 className="font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
+            {t("col.songs")} · {items?.length ?? 0}
+          </h2>
+          {isOwner && (
+            <AddSheet label={t("nav.add")}>
+              <SongPicker
+                items={addable}
+                onPick={addSongIdToSetlist.bind(null, id)}
+                placeholder={t("setlist.addSong")}
+                emptyText={t("picker.noMatch")}
+              />
+            </AddSheet>
+          )}
         </div>
 
         {isOwner && !!items?.length && (
@@ -374,17 +414,6 @@ export default async function SetlistPage({
                 };
               })}
           />
-        )}
-
-        {isOwner && addable.length > 0 && (
-          <div className="border-t pt-4">
-            <SongPicker
-              items={addable}
-              onPick={addSongIdToSetlist.bind(null, id)}
-              placeholder={t("setlist.addSong")}
-              emptyText={t("picker.noMatch")}
-            />
-          </div>
         )}
       </div>
     </Container>
