@@ -9,13 +9,14 @@ import {
   Plus,
   ListMusic,
   Clock3,
+  UserPlus,
 } from "lucide-react";
 import { Container } from "@/components/container";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { CopyButton } from "@/components/copy-button";
 import { MemberMenu } from "@/components/member-menu";
-import { AddMemberSheet, Sheet } from "@/components/add-member-sheet";
+import { Sheet } from "@/components/add-member-sheet";
 import { CopyIconButton } from "@/components/copy-icon-button";
 import { formatWhen } from "@/lib/events";
 import { isoHoursAgo, timeAgo } from "@/lib/time";
@@ -379,6 +380,7 @@ export default async function OrgPage({
         <div className="flex items-center gap-3">
           <Sheet
             title={`${t("orgPage.members")} · ${members.length}`}
+            defaultOpen={inviteStatus !== null}
             triggerVariant="ghost"
             triggerClassName="-ml-2 h-auto gap-3 px-2 py-1"
             trigger={
@@ -491,14 +493,15 @@ export default async function OrgPage({
                 );
               })}
             </ul>
-          </Sheet>
-          {canAdd && (
-            <div className="ml-auto">
-              <AddMemberSheet defaultOpen={inviteStatus !== null}>
+            {canAdd && (
+              <div className="mt-6 space-y-5 border-t pt-5">
+                <h3 className="flex items-center gap-2 text-sm font-semibold">
+                  <UserPlus className="size-4" /> {t("orgPage.addMember")}
+                </h3>
                 {inviteForms}
-              </AddMemberSheet>
-            </div>
-          )}
+              </div>
+            )}
+          </Sheet>
         </div>
 
         {/* Events */}
