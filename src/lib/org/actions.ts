@@ -163,7 +163,7 @@ export async function inviteByEmail(
   } = await supabase.auth.getUser();
   const { data: inv, error } = await supabase
     .from("org_invites")
-    .insert({ org_id: orgId, role, created_by: user?.id ?? null })
+    .insert({ org_id: orgId, role, created_by: user?.id ?? null, email })
     .select("token")
     .single();
   if (error || !inv) redirect(`/org/${slug}?invite=error`);
@@ -190,4 +190,48 @@ export async function inviteByEmail(
   }
   revalidatePath(`/org/${slug}`);
   redirect(`/org/${slug}?invite=sent&to=${encodeURIComponent(email)}`);
+}
+
+/** Upload/replace an org's image (admins). Stored at avatars/org-<id>/image.jpg. */
+export async function setOrgImage(
+  orgId: string,
+  slug: string,
+  formData: FormData,
+) {
+  const supabase = await createClient();
+  const file = formData.get("image");
+  if (
+    !(file instanceof File) ||
+    !file.size ||
+    !file.type.startsWith("image/") ||
+    file.size > 2 * 1024 * 1024
+  )
+    return;
+  const path = `org-${orgId}/image.jpg`;
+  const { error } = await supabase.storage
+    .from("avatars")
+    .upload(path, file, {
+      upsert: true,
+      contentType: file.type,
+      cacheControl: "3600",
+    });
+  if (error) throw new Error(`Could not upload image: ${error.message}`);
+  const { data: pub } = supabase.storage.from("avatars").getPublicUrl(path);
+  await supabase
+    .from("organizations")
+    .update({ avatar_url: `${pub.publicUrl}?v=${Date.now()}` })
+    .eq("id", orgId);
+  revalidatePath("/", "layout");
+  revalidatePath(`/org/${slug}`);
+}
+
+export async function removeOrgImage(orgId: string, slug: string) {
+  const supabase = await createClient();
+  await supabase.storage.from("avatars").remove([`org-${orgId}/image.jpg`]);
+  await supabase
+    .from("organizations")
+    .update({ avatar_url: null })
+    .eq("id", orgId);
+  revalidatePath("/", "layout");
+  revalidatePath(`/org/${slug}`);
 }

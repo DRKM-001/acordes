@@ -46,6 +46,7 @@ export type OrgInvite = {
   expires_at: string;
   revoked: boolean;
   uses: number;
+  email: string | null;
   created_at: string;
 };
 

@@ -6,6 +6,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { CopyButton } from "@/components/copy-button";
 import { MemberMenu } from "@/components/member-menu";
 import { AddMemberSheet } from "@/components/add-member-sheet";
+import { OrgAvatarPicker } from "@/components/org-avatar-picker";
 import { Badge } from "@/components/ui/badge";
 import { InlineRename } from "@/components/inline-rename";
 import { OrgMenu } from "@/components/org-menu";
@@ -17,6 +18,8 @@ import {
   leaveOrg,
   removeMember,
   renameOrg,
+  setOrgImage,
+  removeOrgImage,
   inviteByEmail,
   revokeInvite,
   setMemberRole,
@@ -67,6 +70,7 @@ export default async function OrgPage({
           .select("*")
           .eq("org_id", org.id)
           .eq("revoked", false)
+          .is("email", null)
           .gt("expires_at", new Date().toISOString())
           .order("created_at", { ascending: false })
           .returns<OrgInvite[]>()
@@ -219,13 +223,20 @@ export default async function OrgPage({
       <div className="space-y-8">
         {/* Header */}
         <div className="flex items-start gap-4">
-          <div className="flex size-14 shrink-0 items-center justify-center rounded-xl border bg-muted/40 text-xl font-semibold">
-            {org.is_personal ? (
+          {org.is_personal ? (
+            <div className="flex size-14 shrink-0 items-center justify-center rounded-xl border bg-muted/40">
               <User className="size-6 text-muted-foreground" />
-            ) : (
-              initials(org.name)
-            )}
-          </div>
+            </div>
+          ) : (
+            <OrgAvatarPicker
+              name={org.name}
+              initials={initials(org.name)}
+              url={org.avatar_url ?? null}
+              editable={admin}
+              upload={setOrgImage.bind(null, org.id, org.slug)}
+              remove={removeOrgImage.bind(null, org.id, org.slug)}
+            />
+          )}
           <div className="min-w-0 flex-1">
             <p className="font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
               {t("orgPage.kicker")}

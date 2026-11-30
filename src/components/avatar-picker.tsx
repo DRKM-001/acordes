@@ -8,7 +8,7 @@ import { useT } from "@/lib/i18n/client";
 
 const SIZE = 384; // square, center-cropped; lands well under 100 KB as JPEG
 
-async function toSquareJpeg(file: File): Promise<File> {
+export async function toSquareJpeg(file: File): Promise<File> {
   const bmp = await createImageBitmap(file);
   const side = Math.min(bmp.width, bmp.height);
   const sx = (bmp.width - side) / 2;

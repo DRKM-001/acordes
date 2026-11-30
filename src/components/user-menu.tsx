@@ -14,7 +14,6 @@ import {
   X,
   Check,
   Building2,
-  Users,
   Music2,
   ListMusic,
   CalendarDays,
@@ -114,20 +113,13 @@ function MenuItems({
             {org.orgs.map((o) => (
               <DropdownMenuItem
                 key={o.id}
-                onClick={() => void switchOrg(o.slug)}
+                onClick={() => void switchOrg(o.slug, `/org/${o.slug}`)}
               >
-                <Building2 className="size-4" />
+                <OrgGlyph url={o.avatar_url} className="size-4" />
                 <span className="flex-1 truncate">{o.name}</span>
                 {org.current?.id === o.id && <Check className="size-4" />}
               </DropdownMenuItem>
             ))}
-            {org.current && (
-              <DropdownMenuItem
-                render={<Link href={`/org/${org.current.slug}`} />}
-              >
-                <Users className="size-4" /> {t("org.members")}
-              </DropdownMenuItem>
-            )}
             <DropdownMenuItem render={<Link href="/org/new" />}>
               <Plus className="size-4" /> {t("org.new")}
             </DropdownMenuItem>
@@ -288,27 +280,20 @@ function UserDrawer({
                         type="button"
                         onClick={() => {
                           close();
-                          void switchOrg(o.slug);
+                          void switchOrg(o.slug, `/org/${o.slug}`);
                         }}
                         className={cn(row, "w-full text-left")}
                       >
-                        <Building2 className="size-5 text-muted-foreground" />
+                        <OrgGlyph
+                          url={o.avatar_url}
+                          className="size-5 text-muted-foreground"
+                        />
                         <span className="flex-1 truncate">{o.name}</span>
                         {org.current?.id === o.id && (
                           <Check className="size-4" />
                         )}
                       </button>
                     ))}
-                    {org.current && (
-                      <Link
-                        href={`/org/${org.current.slug}`}
-                        className={row}
-                        onClick={close}
-                      >
-                        <Users className="size-5 text-muted-foreground" />{" "}
-                        {t("org.members")}
-                      </Link>
-                    )}
                     <Link href="/org/new" className={row} onClick={close}>
                       <Plus className="size-5 text-muted-foreground" />{" "}
                       {t("org.new")}
@@ -421,5 +406,19 @@ export function UserMenuWide({
         <MenuItems viewer={viewer} signOut={signOut} />
       </DropdownMenuContent>
     </DropdownMenu>
+  );
+}
+
+function OrgGlyph({
+  url,
+  className,
+}: {
+  url?: string | null;
+  className?: string;
+}) {
+  if (!url) return <Building2 className={className} />;
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={url} alt="" className={cn(className, "rounded object-cover")} />
   );
 }
