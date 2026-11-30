@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { BackLink } from "@/components/back-link";
 import { ChevronDown } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
 import Link from "next/link";
@@ -57,6 +58,7 @@ export function SongForm({
   aside,
   orgs = [],
   defaultOrgId = null,
+  back,
 }: {
   action: (
     prev: SongActionState,
@@ -68,6 +70,8 @@ export function SongForm({
   song?: Partial<Song>;
   heading: string;
   submitLabel?: string;
+  /** "‹ label" link above the heading. */
+  back?: { href: string; label: string };
   /** Rendered under the save button, outside the main form (e.g. a delete form). */
   aside?: React.ReactNode;
 }) {
@@ -141,6 +145,7 @@ export function SongForm({
         )}
         {/* Details */}
         <aside className="space-y-5 lg:sticky lg:top-20 lg:self-start">
+          {back && <BackLink href={back.href} label={back.label} />}
           <h1 className="text-lg font-semibold tracking-tight">{heading}</h1>
 
           <div className="space-y-1.5">

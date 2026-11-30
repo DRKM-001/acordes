@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BackLink } from "@/components/back-link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { Trash2, Play, Building2, FileDown } from "lucide-react";
@@ -156,6 +157,11 @@ export default async function SetlistPage({
     <Container>
       <WarmPages urls={warm} />
       <div className="mx-auto max-w-2xl space-y-4">
+        <BackLink
+          href="/setlists"
+          label={t("nav.setlists")}
+          className="-mb-2"
+        />
         <div className="min-w-0">
           <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
             <span>{setlist.name}</span>

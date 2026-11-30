@@ -1,4 +1,5 @@
 import { Container } from "@/components/container";
+import { BackLink } from "@/components/back-link";
 import { Button } from "@/components/ui/button";
 import { createEvent } from "@/app/(app)/events/actions";
 import { getT } from "@/lib/i18n/server";
@@ -18,6 +19,7 @@ export default async function NewEventPage({
   return (
     <Container>
       <div className="mx-auto max-w-xl space-y-6">
+        <BackLink href="/events" label={t("nav.events")} className="-mb-4" />
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">
             {t("eventNew.title")}

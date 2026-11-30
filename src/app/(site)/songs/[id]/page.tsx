@@ -1,4 +1,6 @@
 import { notFound } from "next/navigation";
+import { BackLink } from "@/components/back-link";
+import { getT } from "@/lib/i18n/server";
 import type { Metadata } from "next";
 import { Container } from "@/components/container";
 import { createClient } from "@/lib/supabase/server";
@@ -84,6 +86,7 @@ export default async function SongPage({ params }: PageProps<"/songs/[id]">) {
   };
 
   const pref = (await getSongPrefs([song.id])).get(song.id) ?? null;
+  const { t } = await getT();
   const {
     data: { user: me },
   } = await supabase.auth.getUser();
@@ -95,6 +98,7 @@ export default async function SongPage({ params }: PageProps<"/songs/[id]">) {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
       <article className="mx-auto max-w-2xl">
+        <BackLink href="/" label={t("nav.songs")} className="mb-2" />
         <ChordSheet
           title={song.title}
           artist={song.artist}

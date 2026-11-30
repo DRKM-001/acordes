@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BackLink } from "@/components/back-link";
 import { getTz } from "@/lib/tz-server";
 import { partsInTz } from "@/lib/tz";
 import { notFound } from "next/navigation";
@@ -163,6 +164,7 @@ export default async function EventPage({ params }: PageProps<"/events/[id]">) {
     <Container>
       <WarmPages urls={warm} />
       <div className="mx-auto max-w-2xl space-y-5">
+        <BackLink href="/events" label={t("nav.events")} className="-mb-3" />
         <div className="min-w-0">
           <h1 className="flex flex-wrap items-center gap-2 text-2xl font-semibold tracking-tight">
             <span>{event.name}</span>

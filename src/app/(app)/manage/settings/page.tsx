@@ -1,4 +1,5 @@
 import { Container } from "@/components/container";
+import { BackLink } from "@/components/back-link";
 import { getViewer } from "@/lib/profile";
 import { updateProfile, removeAvatar } from "./actions";
 import { AvatarPicker } from "@/components/avatar-picker";
@@ -28,6 +29,7 @@ export default async function SettingsPage({
 
   return (
     <Container className="space-y-6">
+      <BackLink href="/" label={t("nav.songs")} className="-mb-4" />
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">
           {t("settings.title")}

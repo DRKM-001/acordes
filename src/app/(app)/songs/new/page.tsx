@@ -16,6 +16,7 @@ export default async function NewSongPage() {
     <SongForm
       action={createSong}
       heading={t("editor.addTitle")}
+      back={{ href: "/", label: t("nav.songs") }}
       submitLabel={t("editor.add")}
       orgs={orgs}
       defaultOrgId={current && !current.is_personal ? current.id : null}

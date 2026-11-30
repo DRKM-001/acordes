@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { BackLink } from "@/components/back-link";
 import { Container } from "@/components/container";
 import { Button } from "@/components/ui/button";
 import { ConfirmSubmit } from "@/components/confirm-submit";
@@ -66,6 +67,11 @@ export default async function DuplicatesPage({
   return (
     <Container className="max-w-3xl">
       <div className="space-y-6">
+        <BackLink
+          href="/manage"
+          label={t("manager.mySongs")}
+          className="-mb-4"
+        />
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">
             {t("dupes.title")}

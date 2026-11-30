@@ -35,6 +35,7 @@ export default async function EditSongPage({
       action={update}
       song={song}
       heading={t("editor.editTitle")}
+      back={{ href: `/songs/${id}`, label: song.title }}
       submitLabel={t("editor.save")}
       orgs={orgs}
       aside={

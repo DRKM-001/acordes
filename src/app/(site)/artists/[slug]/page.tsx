@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { ChevronLeft, ListPlus, Clock3 } from "lucide-react";
+import { ListPlus, Clock3 } from "lucide-react";
 import { Container } from "@/components/container";
+import { BackLink } from "@/components/back-link";
 import { Button } from "@/components/ui/button";
 import { CopyIconButton } from "@/components/copy-icon-button";
 import { createClient } from "@/lib/supabase/server";
@@ -48,12 +49,7 @@ export default async function ArtistPage({
   return (
     <Container className="max-w-3xl">
       <div className="space-y-6">
-        <Link
-          href="/artists"
-          className="inline-flex items-center gap-1 font-mono text-xs text-muted-foreground hover:text-foreground"
-        >
-          <ChevronLeft className="size-3.5" /> {t("artists.all")}
-        </Link>
+        <BackLink href="/artists" label={t("artists.all")} className="-mb-3" />
 
         <div className="flex items-start gap-4">
           <span className="flex size-20 shrink-0 items-center justify-center rounded-2xl border bg-muted/40 text-2xl font-semibold">

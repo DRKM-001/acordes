@@ -1,4 +1,5 @@
 import { Container } from "@/components/container";
+import { BackLink } from "@/components/back-link";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { createOrg } from "@/lib/org/actions";
@@ -16,6 +17,7 @@ export default async function NewOrgPage({
   return (
     <Container>
       <div className="mx-auto max-w-xl space-y-6">
+        <BackLink href="/" label={t("nav.songs")} className="-mb-4" />
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">
             {t("orgNew.title")}
