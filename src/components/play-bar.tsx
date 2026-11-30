@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ChevronDown, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/lib/i18n/client";
+import { useAutoHideChrome } from "@/components/use-auto-hide";
 import { warmPages } from "@/components/sw-register";
 import { OfflineBadge } from "@/components/offline-badge";
 
@@ -24,6 +25,7 @@ export function PlayBar({
   songs: Entry[];
 }) {
   const router = useRouter();
+  useAutoHideChrome();
   const t = useT();
   const total = songs.length;
   const href = (i: number) => `${basePath}/play?i=${i}`;
@@ -111,7 +113,7 @@ export function PlayBar({
 
   return (
     <div
-      className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/90 backdrop-blur"
+      className="perform-chrome perform-bar fixed inset-x-0 bottom-0 z-40 border-t bg-background/90 backdrop-blur"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
       <div className="mx-auto flex h-16 max-w-2xl items-center gap-2 px-3">

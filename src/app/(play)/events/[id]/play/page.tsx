@@ -37,10 +37,12 @@ export default async function EventPlayPage({
   return (
     <>
       <main
-        className="mx-auto w-full max-w-2xl flex-1 px-4 pb-[calc(5.5rem+env(safe-area-inset-bottom))]"
+        className="mx-auto w-full max-w-2xl flex-1 px-4 lg:max-w-6xl lg:px-10 pb-[calc(5.5rem+env(safe-area-inset-bottom))]"
         style={{ paddingTop: "calc(1.25rem + env(safe-area-inset-top))" }}
       >
         <ChordSheet
+          perform
+          columns
           key={`${song.id}-${n}`}
           title={song.title}
           artist={song.artist}

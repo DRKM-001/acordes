@@ -43,6 +43,7 @@ export default async function SongPlayPage({
         style={{ paddingTop: "calc(1.25rem + env(safe-area-inset-top))" }}
       >
         <ChordSheet
+          perform
           title={song.title}
           artist={song.artist}
           tags={null}

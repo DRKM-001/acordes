@@ -9,6 +9,7 @@ import {
   transposeKey,
   nashville,
   structureMap,
+  type Line,
 } from "@/lib/chords";
 import { ExportMenu } from "@/components/export-menu";
 import { cn } from "@/lib/utils";
@@ -32,17 +33,25 @@ import {
   Loader2,
 } from "lucide-react";
 
-const SIZES = [12, 13, 15, 17, 19, 22];
+const SIZES = [12, 13, 15, 17, 19, 22, 26];
 const SIZE_KEY = "acordes:sheet-size";
+const PERFORM_SIZE_KEY = "acordes:perform-size";
 
-function readSize() {
+function readStored(key: string) {
   try {
-    const v = Number(localStorage.getItem(SIZE_KEY));
-    return Number.isInteger(v) && v >= 0 && v < SIZES.length ? v : 1;
+    const raw = localStorage.getItem(key);
+    if (raw == null) return null;
+    const v = Number(raw);
+    return Number.isInteger(v) && v >= 0 && v < SIZES.length ? v : null;
   } catch {
-    return 1;
+    return null;
   }
 }
+const readSize = () => readStored(SIZE_KEY) ?? 1;
+/** Performance mode: bigger by default on bigger screens, until the musician picks a size. */
+const readPerformSize = () =>
+  readStored(PERFORM_SIZE_KEY) ??
+  (window.innerWidth >= 1024 ? 4 : window.innerWidth >= 640 ? 3 : 1);
 function subscribeSize(cb: () => void) {
   window.addEventListener("acordes:size", cb);
   window.addEventListener("storage", cb);
@@ -70,6 +79,8 @@ export function ChordSheet({
   initialCapo,
   savePref,
   savedPref,
+  perform = false,
+  columns = false,
 }: {
   title: string;
   artist: string | null;
@@ -91,6 +102,10 @@ export function ChordSheet({
   savePref?: (key: string | null, capo: number | null) => Promise<void>;
   /** What's currently saved, to show "saved" vs "save". */
   savedPref?: { key: string | null; capo: number | null } | null;
+  /** Performance view: screen-sized text, controls that fade with the play bar. */
+  perform?: boolean;
+  /** Flow sections into two columns on wide screens (set/event play, not autoscroll). */
+  columns?: boolean;
 }) {
   const [semitones, setSemitones] = useState(initialSemitones);
   const songCapo = capo ?? 0;
@@ -102,11 +117,15 @@ export function ChordSheet({
   const t = useT();
 
   // text size, remembered on this device (localStorage as an external store)
-  const sizeIdx = useSyncExternalStore(subscribeSize, readSize, () => 1);
+  const sizeIdx = useSyncExternalStore(
+    subscribeSize,
+    perform ? readPerformSize : readSize,
+    () => 1,
+  );
   const bumpSize = (d: number) => {
     const n = Math.min(SIZES.length - 1, Math.max(0, sizeIdx + d));
     try {
-      localStorage.setItem(SIZE_KEY, String(n));
+      localStorage.setItem(perform ? PERFORM_SIZE_KEY : SIZE_KEY, String(n));
     } catch {}
     window.dispatchEvent(new Event("acordes:size"));
   };
@@ -126,9 +145,23 @@ export function ChordSheet({
   const isSaved =
     !!saved && saved.key === currentKey && (saved.capo ?? null) === currentCapo;
   const structure = structureMap(content);
+  // Two columns only when the longest line fits a column at this text size (~440px wide at lg);
+  // otherwise one comfortably centered column.
+  const longest = Math.max(
+    0,
+    ...content
+      .split(/\r?\n/)
+      .map((l) => l.replace(/\[[^\]]*\]/g, "").trimEnd().length),
+  );
+  const twoCols = columns && longest * fontSize * 0.6 <= 440;
 
   return (
-    <div className="space-y-4">
+    <div
+      className={cn(
+        "space-y-4",
+        columns && !twoCols && "lg:mx-auto lg:max-w-3xl",
+      )}
+    >
       {/* Header: title + meta on the left, transpose + edit on the right */}
       <div className="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">
         <div className="min-w-0">
@@ -217,7 +250,12 @@ export function ChordSheet({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center gap-1 text-sm text-muted-foreground">
+        <div
+          className={cn(
+            "flex flex-wrap items-center gap-1 text-sm text-muted-foreground",
+            perform && "perform-chrome",
+          )}
+        >
           <Button
             variant="ghost"
             size="icon-sm"
@@ -251,7 +289,9 @@ export function ChordSheet({
             </Button>
           )}
           <span className="mx-1 h-4 w-px bg-border" />
-          <span>{t("song.capo")}</span>
+          <span className={cn(perform && "hidden sm:inline")}>
+            {t("song.capo")}
+          </span>
           <Button
             variant="ghost"
             size="icon-sm"
@@ -282,7 +322,9 @@ export function ChordSheet({
             <Plus className="size-3.5" />
           </Button>
           <span className="mx-1 h-4 w-px bg-border" />
-          <span>{t("song.key")}</span>
+          <span className={cn(perform && "hidden sm:inline")}>
+            {t("song.key")}
+          </span>
           <Button
             variant="ghost"
             size="icon-sm"
@@ -363,49 +405,81 @@ export function ChordSheet({
       )}
 
       <div
-        className="font-mono text-lyric"
+        className={cn(
+          "font-mono text-lyric",
+          twoCols && "lg:columns-2 lg:gap-16",
+        )}
         style={{ fontSize, lineHeight: 1.85 }}
       >
-        {lines.map((line, i) => {
-          if (line.kind === "blank")
-            return <div key={i} style={{ height: fontSize }} />;
-          if (line.kind === "comment")
-            return (
-              <div
-                key={i}
-                className="mt-5 mb-1.5 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-section first:mt-0"
-              >
-                {line.tokens[0]?.text}
-              </div>
-            );
-          const hasChords = line.tokens.some((t) => t.chord);
-          return (
-            <div key={i} className="flex flex-wrap whitespace-pre">
-              {line.tokens.map((t, j) => (
-                <span key={j} className="inline-flex flex-col">
-                  {hasChords && (
+        {blocks(lines).map((block, bi) => (
+          // Each stanza stays whole when the sheet flows into two columns.
+          <div key={bi} className="break-inside-avoid pb-[1em]">
+            {block.map(({ line, i }) => {
+              if (line.kind === "comment")
+                return (
+                  <div
+                    key={i}
+                    className={cn("mt-4 mb-2 first:mt-0", bi === 0 && "mt-0")}
+                  >
                     <span
-                      className="font-bold text-chord"
-                      style={{ height: fontSize * 1.2, lineHeight: 1.2 }}
+                      className="inline-block rounded-full bg-chord-bg px-2.5 py-0.5 font-sans font-semibold tracking-[0.08em] text-chord uppercase"
+                      style={{ fontSize: Math.max(10.5, fontSize * 0.72) }}
                     >
-                      {t.chord ? (
-                        numbers ? (
-                          nashville(t.chord, shapesKey)
-                        ) : (
-                          <ChordHover chord={t.chord} />
-                        )
-                      ) : (
-                        ""
-                      )}
+                      {line.tokens[0]?.text}
                     </span>
-                  )}
-                  <span>{t.text || (t.chord ? " " : "")}</span>
-                </span>
-              ))}
-            </div>
-          );
-        })}
+                  </div>
+                );
+              const hasChords = line.tokens.some((t) => t.chord);
+              return (
+                <div key={i} className="flex flex-wrap whitespace-pre">
+                  {line.tokens.map((t, j) => (
+                    <span key={j} className="inline-flex flex-col">
+                      {hasChords && (
+                        <span
+                          className="font-bold text-chord"
+                          style={{ height: fontSize * 1.2, lineHeight: 1.2 }}
+                        >
+                          {t.chord ? (
+                            numbers ? (
+                              nashville(t.chord, shapesKey)
+                            ) : (
+                              <ChordHover chord={t.chord} />
+                            )
+                          ) : (
+                            ""
+                          )}
+                        </span>
+                      )}
+                      <span>{t.text || (t.chord ? " " : "")}</span>
+                    </span>
+                  ))}
+                </div>
+              );
+            })}
+          </div>
+        ))}
       </div>
     </div>
   );
+}
+
+/** Split lines into stanzas: blank lines separate, a section label starts a new one. */
+function blocks(lines: Line[]) {
+  const out: { line: Line; i: number }[][] = [];
+  let cur: { line: Line; i: number }[] = [];
+  const flush = () => {
+    if (cur.length) out.push(cur);
+    cur = [];
+  };
+  lines.forEach((line, i) => {
+    // A label followed by a blank line still belongs with the stanza under it.
+    if (line.kind === "blank") {
+      if (cur.every((c) => c.line.kind === "comment")) return;
+      return flush();
+    }
+    if (line.kind === "comment") flush();
+    cur.push({ line, i });
+  });
+  flush();
+  return out;
 }

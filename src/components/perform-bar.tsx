@@ -5,6 +5,7 @@ import Link from "next/link";
 import { X, Play, Pause, Minus, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/lib/i18n/client";
+import { useAutoHideChrome } from "@/components/use-auto-hide";
 import { cn } from "@/lib/utils";
 
 const SPEEDS = [8, 14, 22, 32, 46]; // px per second
@@ -19,6 +20,7 @@ export function PerformBar({
 }) {
   const t = useT();
   const [running, setRunning] = useState(false);
+  useAutoHideChrome(running);
   const [speed, setSpeed] = useState(1);
   const raf = useRef<number | null>(null);
   const last = useRef(0);
@@ -90,7 +92,7 @@ export function PerformBar({
 
   return (
     <div
-      className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/90 backdrop-blur"
+      className="perform-chrome perform-bar fixed inset-x-0 bottom-0 z-40 border-t bg-background/90 backdrop-blur"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
       <div className="mx-auto flex h-14 max-w-2xl items-center gap-2 px-3">
