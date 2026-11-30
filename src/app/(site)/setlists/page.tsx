@@ -8,16 +8,28 @@ import { ShareButton } from "@/components/share-button";
 import { createClient } from "@/lib/supabase/server";
 import type { Setlist } from "@/lib/types";
 import { getT } from "@/lib/i18n/server";
-import { getMyOrgs, getCurrentOrg } from "@/lib/org/server";
+import { getMyOrgs, getCurrentOrg, isAdmin } from "@/lib/org/server";
 import { formatWhen } from "@/lib/events";
 import { isoHoursAgo, timeAgo } from "@/lib/time";
-import { setSetlistPublic } from "@/app/(app)/setlists/actions";
+import {
+  setSetlistPublic,
+  moveSetlistTo,
+  deleteSetlistHere,
+} from "@/app/(app)/setlists/actions";
+import { SetlistCardMenu } from "@/components/setlist-card-menu";
 
 export const metadata = { title: "Set lists" };
 
 type Row = Pick<
   Setlist,
-  "id" | "name" | "event_date" | "notes" | "is_public" | "updated_at" | "org_id"
+  | "id"
+  | "name"
+  | "event_date"
+  | "notes"
+  | "is_public"
+  | "updated_at"
+  | "org_id"
+  | "created_by"
 > & {
   setlist_songs: {
     position: number;
@@ -41,7 +53,7 @@ export default async function SetlistsPage({
   const orgs = user ? await getMyOrgs() : [];
   const org = user ? await getCurrentOrg(orgs) : null;
   const cols =
-    "id, name, event_date, notes, is_public, updated_at, org_id, setlist_songs(position, key_override, songs(title, key))";
+    "id, name, event_date, notes, is_public, updated_at, org_id, created_by, setlist_songs(position, key_override, songs(title, key))";
   // Default: the current group's lists. "Todas": every list in every group I belong to.
   const { data: setlists } =
     user && mine
@@ -175,7 +187,23 @@ export default async function SetlistsPage({
               const count = songs.length;
               const shown = songs.slice(0, 6);
               return (
-                <li key={s.id}>
+                <li key={s.id} className="relative">
+                  <div className="absolute top-3 right-3 z-10">
+                    <SetlistCardMenu
+                      id={s.id}
+                      name={s.name}
+                      canPlay={count > 0}
+                      moveTargets={orgs
+                        .filter((o) => o.id !== s.org_id)
+                        .map((o) => ({ id: o.id, name: o.name }))}
+                      canDelete={
+                        s.created_by === user?.id ||
+                        isAdmin(orgs.find((o) => o.id === s.org_id)?.role)
+                      }
+                      move={moveSetlistTo.bind(null, s.id)}
+                      remove={deleteSetlistHere.bind(null, s.id)}
+                    />
+                  </div>
                   <Link
                     href={`/setlists/${s.id}`}
                     className="flex h-full flex-col gap-3 rounded-lg border bg-card p-4 transition-colors hover:border-foreground/30 hover:bg-muted/30"
@@ -200,7 +228,7 @@ export default async function SetlistsPage({
                         path={`/setlists/${s.id}`}
                         title={s.name}
                         size="icon-xs"
-                        className="-mt-1 -mr-1 shrink-0"
+                        className="-mt-1 mr-8 shrink-0"
                         enable={
                           !s.is_public
                             ? setSetlistPublic.bind(null, s.id, true)

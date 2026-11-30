@@ -92,6 +92,22 @@ export async function moveSetlist(id: string, formData: FormData) {
   revalidatePath("/setlists");
 }
 
+/** From a card's ⋯ menu: move without leaving the page. */
+export async function moveSetlistTo(id: string, orgId: string) {
+  const supabase = await createClient();
+  await supabase.from("setlists").update({ org_id: orgId }).eq("id", id);
+  revalidatePath("/setlists");
+  revalidatePath("/org", "layout");
+}
+
+/** From a card's ⋯ menu: delete and stay on the page. */
+export async function deleteSetlistHere(id: string) {
+  const supabase = await createClient();
+  await supabase.from("setlists").delete().eq("id", id);
+  revalidatePath("/setlists");
+  revalidatePath("/org", "layout");
+}
+
 export async function deleteSetlist(id: string) {
   const supabase = await createClient();
   await supabase.from("setlists").delete().eq("id", id);

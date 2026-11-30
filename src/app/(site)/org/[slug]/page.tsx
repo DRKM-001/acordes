@@ -24,6 +24,8 @@ import { OrgAvatarPicker } from "@/components/org-avatar-picker";
 import { Badge } from "@/components/ui/badge";
 import { OrgMenu } from "@/components/org-menu";
 import { ArtistSongs } from "@/components/artist-songs";
+import { SetlistCardMenu } from "@/components/setlist-card-menu";
+import { moveSetlistTo, deleteSetlistHere } from "@/app/(app)/setlists/actions";
 import { createClient } from "@/lib/supabase/server";
 import { getMyOrgs, isAdmin } from "@/lib/org/server";
 import {
@@ -190,7 +192,7 @@ export default async function OrgPage({
     supabase
       .from("setlists")
       .select(
-        "id, name, updated_at, setlist_songs(position, key_override, songs(title, key))",
+        "id, name, updated_at, created_by, setlist_songs(position, key_override, songs(title, key))",
       )
       .eq("org_id", org.id)
       .order("updated_at", { ascending: false })
@@ -200,6 +202,7 @@ export default async function OrgPage({
           id: string;
           name: string;
           updated_at: string;
+          created_by: string | null;
           setlist_songs: {
             position: number;
             key_override: string | null;
@@ -650,12 +653,25 @@ export default async function OrgPage({
                   .filter((x) => x.songs)
                   .sort((a, b) => a.position - b.position);
                 return (
-                  <li key={sl.id}>
+                  <li key={sl.id} className="relative">
+                    <div className="absolute top-3 right-3 z-10">
+                      <SetlistCardMenu
+                        id={sl.id}
+                        name={sl.name}
+                        canPlay={songs.length > 0}
+                        moveTargets={orgs
+                          .filter((o) => o.id !== org.id)
+                          .map((o) => ({ id: o.id, name: o.name }))}
+                        canDelete={admin || sl.created_by === user?.id}
+                        move={moveSetlistTo.bind(null, sl.id)}
+                        remove={deleteSetlistHere.bind(null, sl.id)}
+                      />
+                    </div>
                     <Link
                       href={`/setlists/${sl.id}`}
                       className="flex h-full flex-col gap-2 rounded-lg border bg-card p-4 transition-colors hover:border-foreground/30 hover:bg-muted/30"
                     >
-                      <span className="truncate font-semibold tracking-tight">
+                      <span className="truncate pr-8 font-semibold tracking-tight">
                         {sl.name}
                       </span>
                       {songs.length > 0 && (
