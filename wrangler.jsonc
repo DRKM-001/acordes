@@ -17,7 +17,7 @@
     { "pattern": "acordes.io", "custom_domain": true },
     { "pattern": "www.acordes.io", "custom_domain": true }
   ],
-  "vars": { "NEXT_PUBLIC_SITE_URL": "https://acordes.io", "NEXT_PUBLIC_GTM_ID": "GTM-TV6NJ6NP" }
+  "vars": { "NEXT_PUBLIC_SITE_URL": "https://acordes.io", "NEXT_PUBLIC_GTM_ID": "GTM-TV6NJ6NP", "NEXT_PUBLIC_GA_ID": "G-348YQYWKBZ" }
   // Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY as
   // Variables in the Workers dashboard (or `wrangler secret put`), and also
   // as build-time variables so they are inlined into the client bundle.
