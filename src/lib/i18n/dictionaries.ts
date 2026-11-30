@@ -213,6 +213,7 @@ const en = {
   "setlist.songKey": "Key for this set",
   "play.prev": "Previous song",
   "play.next": "Next song",
+  "play.upNext": "Next",
   "play.exit": "Exit",
   "play.jump": "Jump to song",
 
@@ -550,6 +551,7 @@ const es: Dict = {
   "setlist.songKey": "Tono para esta lista",
   "play.prev": "Canción anterior",
   "play.next": "Siguiente canción",
+  "play.upNext": "Sigue",
   "play.exit": "Salir",
   "play.jump": "Ir a canción",
 

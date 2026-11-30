@@ -3,7 +3,7 @@
 import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/lib/i18n/client";
 import { warmPages } from "@/components/sw-register";
@@ -29,6 +29,8 @@ export function PlayBar({
   const href = (i: number) => `${basePath}/play?i=${i}`;
   const prev = index > 1 ? index - 1 : null;
   const next = index < total ? index + 1 : null;
+  const current = songs[index - 1];
+  const upNext = next ? songs[next - 1] : null;
 
   // keyboard: ← → (and space/PageDown for next), Esc exits
   useEffect(() => {
@@ -112,10 +114,11 @@ export function PlayBar({
       className="fixed inset-x-0 bottom-0 z-40 border-t bg-background/90 backdrop-blur"
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
     >
-      <div className="mx-auto flex h-14 max-w-2xl items-center gap-2 px-3">
+      <div className="mx-auto flex h-16 max-w-2xl items-center gap-2 px-3">
         <Button
           variant="ghost"
-          size="icon"
+          size="icon-lg"
+          className="size-11 shrink-0"
           nativeButton={false}
           render={<Link href={basePath} />}
           aria-label={t("play.exit")}
@@ -123,12 +126,35 @@ export function PlayBar({
           <X className="size-5" />
         </Button>
 
-        <div className="min-w-0 flex-1">
+        {/* One box, same height as the buttons: current song on top, set + position below.
+            The real <select> sits invisibly on top so tapping it opens the native picker. */}
+        <label className="relative flex h-11 min-w-0 flex-1 cursor-pointer flex-col justify-center rounded-md border border-input bg-background px-3 hover:bg-muted/40">
+          <span className="flex min-w-0 items-center gap-2 font-mono text-[13px] leading-tight">
+            <span className="truncate">{current?.title ?? ""}</span>
+            {current?.key && (
+              <span className="shrink-0 font-bold text-chord">
+                {current.key}
+              </span>
+            )}
+            <ChevronDown className="ml-auto size-3.5 shrink-0 text-muted-foreground" />
+          </span>
+          <span className="flex min-w-0 items-center gap-2 font-mono text-[10px] leading-tight text-muted-foreground">
+            <span className="truncate">
+              {name} · {index} / {total}
+              {upNext && (
+                <>
+                  {" "}
+                  · {t("play.upNext")}: {upNext.title}
+                </>
+              )}
+            </span>
+            <OfflineBadge />
+          </span>
           <select
             aria-label={t("play.jump")}
             value={index}
             onChange={(e) => router.push(href(Number(e.target.value)))}
-            className="h-9 w-full truncate rounded-md border border-input bg-background px-2 font-mono text-[13px]"
+            className="absolute inset-0 cursor-pointer opacity-0"
           >
             {songs.map((s, i) => (
               <option key={s.id} value={i + 1}>
@@ -137,18 +163,12 @@ export function PlayBar({
               </option>
             ))}
           </select>
-          <div className="mt-0.5 flex items-center gap-2 truncate px-0.5 font-mono text-[10px] text-muted-foreground">
-            <span className="truncate">
-              {name} · {index} / {total}
-            </span>
-            <OfflineBadge />
-          </div>
-        </div>
+        </label>
 
         <Button
           variant="outline"
           size="icon-lg"
-          className="size-11"
+          className="size-11 shrink-0"
           disabled={!prev}
           nativeButton={false}
           render={<Link href={prev ? href(prev) : "#"} />}
@@ -159,7 +179,7 @@ export function PlayBar({
         <Button
           variant="default"
           size="icon-lg"
-          className="size-11"
+          className="size-11 shrink-0"
           disabled={!next}
           nativeButton={false}
           render={<Link href={next ? href(next) : "#"} />}
