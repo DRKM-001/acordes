@@ -17,7 +17,7 @@ export const metadata = { title: "Set lists" };
 
 type Row = Pick<
   Setlist,
-  "id" | "name" | "event_date" | "notes" | "is_public" | "updated_at"
+  "id" | "name" | "event_date" | "notes" | "is_public" | "updated_at" | "org_id"
 > & {
   setlist_songs: {
     position: number;
@@ -31,6 +31,7 @@ export default async function SetlistsPage({
 }: PageProps<"/setlists">) {
   const sp = await searchParams;
   const join = typeof sp.join === "string" ? sp.join : null;
+  const mine = sp.scope === "all";
   const { t, locale } = await getT();
   const tz = await getTz();
   const supabase = await createClient();
@@ -39,16 +40,29 @@ export default async function SetlistsPage({
   } = await supabase.auth.getUser();
   const orgs = user ? await getMyOrgs() : [];
   const org = user ? await getCurrentOrg(orgs) : null;
-  const { data: setlists } = org
-    ? await supabase
-        .from("setlists")
-        .select(
-          "id, name, event_date, notes, is_public, updated_at, setlist_songs(position, key_override, songs(title, key))",
-        )
-        .eq("org_id", org.id)
-        .order("event_date", { ascending: false, nullsFirst: false })
-        .returns<Row[]>()
-    : { data: [] as Row[] };
+  const cols =
+    "id, name, event_date, notes, is_public, updated_at, org_id, setlist_songs(position, key_override, songs(title, key))";
+  // Default: the current group's lists. "Todas": every list in every group I belong to.
+  const { data: setlists } =
+    user && mine
+      ? await supabase
+          .from("setlists")
+          .select(cols)
+          .in(
+            "org_id",
+            orgs.map((o) => o.id),
+          )
+          .order("updated_at", { ascending: false })
+          .returns<Row[]>()
+      : org
+        ? await supabase
+            .from("setlists")
+            .select(cols)
+            .eq("org_id", org.id)
+            .order("event_date", { ascending: false, nullsFirst: false })
+            .returns<Row[]>()
+        : { data: [] as Row[] };
+  const orgName = new Map(orgs.map((o) => [o.id, o.name]));
 
   // Next upcoming event each set list is part of (one query for the whole page).
   const ids = (setlists ?? []).map((s) => s.id);
@@ -85,7 +99,31 @@ export default async function SetlistsPage({
               {t("setlists.title")}
             </h1>
             {org ? (
-              <OrgChip org={org} />
+              <div className="mt-1 flex flex-wrap items-center gap-2">
+                <OrgChip org={org} />
+                <div className="inline-flex rounded-full border p-0.5 font-mono text-[11px]">
+                  <Link
+                    href="/setlists"
+                    className={
+                      !mine
+                        ? "rounded-full bg-foreground px-2.5 py-0.5 text-background"
+                        : "rounded-full px-2.5 py-0.5 text-muted-foreground hover:text-foreground"
+                    }
+                  >
+                    {org.name}
+                  </Link>
+                  <Link
+                    href="/setlists?scope=all"
+                    className={
+                      mine
+                        ? "rounded-full bg-foreground px-2.5 py-0.5 text-background"
+                        : "rounded-full px-2.5 py-0.5 text-muted-foreground hover:text-foreground"
+                    }
+                  >
+                    {t("setlists.scopeMine")}
+                  </Link>
+                </div>
+              </div>
             ) : (
               <p className="text-sm text-muted-foreground">
                 {t("setlists.subtitle")}
@@ -126,7 +164,7 @@ export default async function SetlistsPage({
           </div>
         ) : !setlists?.length ? (
           <div className="rounded-lg border border-dashed p-10 text-center font-mono text-xs text-muted-foreground">
-            {t("setlists.none")}
+            {mine ? t("setlists.noneMine") : t("setlists.none")}
           </div>
         ) : (
           <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -147,6 +185,11 @@ export default async function SetlistsPage({
                         <div className="truncate font-semibold tracking-tight">
                           {s.name}
                         </div>
+                        {mine && s.org_id && orgName.get(s.org_id) && (
+                          <div className="mt-0.5 font-mono text-[11px] text-muted-foreground">
+                            {orgName.get(s.org_id)}
+                          </div>
+                        )}
                         {s.notes && (
                           <div className="mt-0.5 line-clamp-2 text-sm text-muted-foreground">
                             {s.notes}

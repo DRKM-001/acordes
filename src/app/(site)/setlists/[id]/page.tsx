@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { X, Trash2, Play, Building2, FileDown } from "lucide-react";
+import { Trash2, Play, Building2, FileDown } from "lucide-react";
 import { Container } from "@/components/container";
 import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/components/ui/button";
@@ -10,6 +10,8 @@ import { ShareButton } from "@/components/share-button";
 import {
   addSongIdToSetlist,
   removeSongFromSetlist,
+  restoreSongToSetlist,
+  moveSetlist,
   deleteSetlist,
   setSongKeyInSetlist,
   setAllKeysInSetlist,
@@ -19,10 +21,17 @@ import {
 import { LinkSharing } from "@/components/link-sharing";
 import { WarmPages } from "@/components/warm-setlist";
 import { SortableRows } from "@/components/sortable-rows";
+import {
+  SwipeRow,
+  SwipeKeyAction,
+  RemoveWithUndo,
+} from "@/components/swipe-row";
 import { SongPicker } from "@/components/song-picker";
 import { KeySelect } from "@/components/key-select";
 import type { Setlist, SetlistSong, Song } from "@/lib/types";
 import { getT } from "@/lib/i18n/server";
+import { getMyOrgs } from "@/lib/org/server";
+import { MoveSelect } from "@/components/move-select";
 
 export async function generateMetadata({
   params,
@@ -122,6 +131,12 @@ export default async function SetlistPage({
         .maybeSingle<{ name: string; slug: string }>()
     : { data: null };
 
+  const moveTargets = canDelete
+    ? (await getMyOrgs())
+        .filter((o) => o.id !== setlist.org_id)
+        .map((o) => ({ id: o.id, name: o.name }))
+    : [];
+
   const inList = new Set((items ?? []).map((i) => i.song_id));
   const { data: allSongs } = isOwner
     ? await supabase
@@ -206,6 +221,11 @@ export default async function SetlistPage({
               <span className="tabular-nums">{setlist.event_date}</span>
             )}
             {setlist.notes && <span>{setlist.notes}</span>}
+            {moveTargets.length > 0 && (
+              <form action={moveSetlist.bind(null, id)} className="inline-flex">
+                <MoveSelect options={moveTargets} label={t("setlist.moveTo")} />
+              </form>
+            )}
             {isOwner && (
               <LinkSharing
                 isPublic={setlist.is_public}
@@ -247,30 +267,71 @@ export default async function SetlistPage({
                   id,
                   it.song_id,
                 );
+                const restore = restoreSongToSetlist.bind(
+                  null,
+                  id,
+                  it.song_id,
+                  it.position,
+                  it.key_override,
+                );
                 const setKey = setSongKeyInSetlist.bind(null, id, it.song_id);
+                const shown = it.key_override ?? s.key ?? "";
+                const keyBits = (
+                  <>
+                    {!!s.capo && (
+                      <span>
+                        {t("common.capo")} {s.capo}
+                      </span>
+                    )}
+                    {it.key_override && s.key && it.key_override !== s.key && (
+                      <span className="text-[10px] text-muted-foreground/70">
+                        ({s.key})
+                      </span>
+                    )}
+                  </>
+                );
+                const title = (
+                  <Link
+                    href={`/songs/${s.id}`}
+                    className="min-w-0 flex-1 truncate py-1 hover:underline"
+                  >
+                    <span className="text-foreground">{s.title}</span>
+                    {s.artist && (
+                      <span className="text-muted-foreground">
+                        {" "}
+                        — {s.artist}
+                      </span>
+                    )}
+                  </Link>
+                );
+                const removeProps = {
+                  remove: removeSong,
+                  restore,
+                  label: t("row.remove"),
+                  removedText: `${t("row.removed")} · ${s.title}`,
+                  undoText: t("row.undo"),
+                };
                 return {
                   id: it.song_id,
-                  node: (
-                    <div className="flex items-center gap-3">
-                      <Link
-                        href={`/songs/${s.id}`}
-                        className="min-w-0 flex-1 truncate hover:underline"
-                      >
-                        <span className="text-foreground">{s.title}</span>
-                        {s.artist && (
-                          <span className="text-muted-foreground">
-                            {" "}
-                            — {s.artist}
+                  node: isOwner ? (
+                    <SwipeRow
+                      actions={
+                        <>
+                          <SwipeKeyAction
+                            action={setKey}
+                            value={it.key_override ?? ""}
+                            original={s.key}
+                            minor={isMinor(s.key)}
+                            label={t("row.key")}
+                          />
+                          <RemoveWithUndo {...removeProps} variant="panel" />
+                        </>
+                      }
+                      inline={
+                        <>
+                          <span className="flex items-center gap-2 text-xs text-muted-foreground">
+                            {keyBits}
                           </span>
-                        )}
-                      </Link>
-                      <span className="flex shrink-0 items-center gap-3 text-xs text-muted-foreground">
-                        {!!s.capo && (
-                          <span>
-                            {t("common.capo")} {s.capo}
-                          </span>
-                        )}
-                        {isOwner ? (
                           <form action={setKey} className="inline-flex">
                             <KeySelect
                               value={it.key_override ?? ""}
@@ -279,32 +340,29 @@ export default async function SetlistPage({
                               label={t("setlist.songKey")}
                             />
                           </form>
-                        ) : (
+                          <RemoveWithUndo {...removeProps} variant="icon" />
+                        </>
+                      }
+                    >
+                      <div className="flex items-center gap-3">
+                        {title}
+                        <span className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground [@media(hover:hover)]:hidden">
+                          {keyBits}
                           <span className="w-6 text-right font-bold text-chord">
-                            {it.key_override ?? s.key ?? ""}
+                            {shown}
                           </span>
-                        )}
-                        {it.key_override &&
-                          s.key &&
-                          it.key_override !== s.key && (
-                            <span className="text-[10px] text-muted-foreground/70">
-                              ({s.key})
-                            </span>
-                          )}
+                        </span>
+                      </div>
+                    </SwipeRow>
+                  ) : (
+                    <div className="flex items-center gap-3">
+                      {title}
+                      <span className="flex shrink-0 items-center gap-2 text-xs text-muted-foreground">
+                        {keyBits}
+                        <span className="w-6 text-right font-bold text-chord">
+                          {shown}
+                        </span>
                       </span>
-                      {isOwner && (
-                        <form action={removeSong}>
-                          <Button
-                            variant="ghost"
-                            size="icon-xs"
-                            type="submit"
-                            className="text-muted-foreground"
-                            aria-label={t("setlist.remove")}
-                          >
-                            <X className="size-3.5" />
-                          </Button>
-                        </form>
-                      )}
                     </div>
                   ),
                 };

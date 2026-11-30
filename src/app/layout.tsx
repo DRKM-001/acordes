@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { GoogleAnalytics, GoogleTagManager } from "@next/third-parties/google";
 import { SwRegister } from "@/components/sw-register";
 import { TzCookie } from "@/components/tz-cookie";
+import { Toaster } from "@/components/toast";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -126,6 +127,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           <SwRegister />
           <TzCookie />
+          <Toaster />
           <LocaleProvider locale={locale}>{children}</LocaleProvider>
         </ThemeProvider>
       </body>

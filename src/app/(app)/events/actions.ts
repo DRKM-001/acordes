@@ -149,6 +149,21 @@ export async function removeEventItem(eventId: string, itemId: string) {
   revalidatePath(`/events/${eventId}`);
 }
 
+/** Undo for a removal: re-insert the program item as it was. */
+export async function restoreEventItem(
+  eventId: string,
+  item: {
+    setlist_id: string | null;
+    song_id: string | null;
+    position: number;
+    key_override: string | null;
+  },
+) {
+  const supabase = await createClient();
+  await supabase.from("event_items").insert({ event_id: eventId, ...item });
+  revalidatePath(`/events/${eventId}`);
+}
+
 export async function moveEventItem(
   eventId: string,
   itemId: string,

@@ -4,7 +4,6 @@ import { partsInTz } from "@/lib/tz";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import {
-  X,
   Trash2,
   Play,
   Building2,
@@ -22,6 +21,11 @@ import { ShareButton } from "@/components/share-button";
 import { LinkSharing } from "@/components/link-sharing";
 import { WarmPages } from "@/components/warm-setlist";
 import { SortableRows } from "@/components/sortable-rows";
+import {
+  SwipeRow,
+  SwipeKeyAction,
+  RemoveWithUndo,
+} from "@/components/swipe-row";
 import { SongPicker } from "@/components/song-picker";
 import { KeySelect } from "@/components/key-select";
 import { EventFields } from "@/components/event-fields";
@@ -31,6 +35,7 @@ import {
   deleteEvent,
   reorderEvent,
   removeEventItem,
+  restoreEventItem,
   setEventItemKey,
   setEventPublic,
   updateEvent,
@@ -256,70 +261,101 @@ export default async function EventPage({ params }: PageProps<"/events/[id]">) {
               id: it.id,
               node: (
                 <div>
-                  <div className="flex items-center gap-3">
-                    {it.setlists ? (
-                      <Link
-                        href={`/setlists/${it.setlists.id}`}
-                        className="inline-flex min-w-0 flex-1 items-center gap-2 truncate hover:underline"
-                      >
-                        <ListMusic className="size-3.5 shrink-0 text-muted-foreground" />
-                        <span className="truncate text-foreground">
-                          {it.setlists.name}
-                        </span>
-                        <span className="text-muted-foreground">
-                          · {it.setlists.setlist_songs.length}
-                        </span>
-                      </Link>
-                    ) : it.songs ? (
-                      <Link
-                        href={`/songs/${it.songs.id}`}
-                        className="inline-flex min-w-0 flex-1 items-center gap-2 truncate hover:underline"
-                      >
-                        <Music2 className="size-3.5 shrink-0 text-muted-foreground" />
-                        <span className="truncate text-foreground">
-                          {it.songs.title}
-                        </span>
-                        {it.songs.artist && (
-                          <span className="truncate text-muted-foreground">
-                            — {it.songs.artist}
+                  {(() => {
+                    const head = (
+                      <div className="flex items-center gap-3">
+                        {it.setlists ? (
+                          <Link
+                            href={`/setlists/${it.setlists.id}`}
+                            className="inline-flex min-w-0 flex-1 items-center gap-2 truncate hover:underline"
+                          >
+                            <ListMusic className="size-3.5 shrink-0 text-muted-foreground" />
+                            <span className="truncate text-foreground">
+                              {it.setlists.name}
+                            </span>
+                            <span className="text-muted-foreground">
+                              · {it.setlists.setlist_songs.length}
+                            </span>
+                          </Link>
+                        ) : it.songs ? (
+                          <Link
+                            href={`/songs/${it.songs.id}`}
+                            className="inline-flex min-w-0 flex-1 items-center gap-2 truncate hover:underline"
+                          >
+                            <Music2 className="size-3.5 shrink-0 text-muted-foreground" />
+                            <span className="truncate text-foreground">
+                              {it.songs.title}
+                            </span>
+                            {it.songs.artist && (
+                              <span className="truncate text-muted-foreground">
+                                — {it.songs.artist}
+                              </span>
+                            )}
+                          </Link>
+                        ) : null}
+                        {it.songs && (
+                          <span
+                            className={
+                              canEdit
+                                ? "w-6 shrink-0 text-right text-xs font-bold text-chord [@media(hover:hover)]:hidden"
+                                : "w-6 shrink-0 text-right text-xs font-bold text-chord"
+                            }
+                          >
+                            {it.key_override ?? it.songs.key ?? ""}
                           </span>
                         )}
-                      </Link>
-                    ) : null}
-                    {it.songs &&
-                      (canEdit ? (
-                        <form
-                          action={setEventItemKey.bind(null, id, it.id)}
-                          className="inline-flex"
-                        >
-                          <KeySelect
-                            value={it.key_override ?? ""}
-                            original={it.songs.key}
-                            minor={isMinor(it.songs.key)}
-                            label={t("setlist.songKey")}
-                          />
-                        </form>
-                      ) : (
-                        <span className="w-6 text-right text-xs font-bold text-chord">
-                          {it.key_override ?? it.songs.key ?? ""}
-                        </span>
-                      ))}
-                    {canEdit && (
-                      <span className="flex shrink-0 items-center">
-                        <form action={removeEventItem.bind(null, id, it.id)}>
-                          <Button
-                            variant="ghost"
-                            size="icon-xs"
-                            type="submit"
-                            className="text-muted-foreground"
-                            aria-label={t("setlist.remove")}
-                          >
-                            <X className="size-3.5" />
-                          </Button>
-                        </form>
-                      </span>
-                    )}
-                  </div>
+                      </div>
+                    );
+                    if (!canEdit) return head;
+                    const setKey = setEventItemKey.bind(null, id, it.id);
+                    const removeProps = {
+                      remove: removeEventItem.bind(null, id, it.id),
+                      restore: restoreEventItem.bind(null, id, {
+                        setlist_id: it.setlists?.id ?? null,
+                        song_id: it.songs?.id ?? null,
+                        position: it.position,
+                        key_override: it.key_override,
+                      }),
+                      label: t("row.remove"),
+                      removedText: `${t("row.removed")} · ${it.songs?.title ?? it.setlists?.name ?? ""}`,
+                      undoText: t("row.undo"),
+                    };
+                    return (
+                      <SwipeRow
+                        actions={
+                          <>
+                            {it.songs && (
+                              <SwipeKeyAction
+                                action={setKey}
+                                value={it.key_override ?? ""}
+                                original={it.songs.key}
+                                minor={isMinor(it.songs.key)}
+                                label={t("row.key")}
+                              />
+                            )}
+                            <RemoveWithUndo {...removeProps} variant="panel" />
+                          </>
+                        }
+                        inline={
+                          <>
+                            {it.songs && (
+                              <form action={setKey} className="inline-flex">
+                                <KeySelect
+                                  value={it.key_override ?? ""}
+                                  original={it.songs.key}
+                                  minor={isMinor(it.songs.key)}
+                                  label={t("setlist.songKey")}
+                                />
+                              </form>
+                            )}
+                            <RemoveWithUndo {...removeProps} variant="icon" />
+                          </>
+                        }
+                      >
+                        {head}
+                      </SwipeRow>
+                    );
+                  })()}
                   {it.setlists && it.setlists.setlist_songs.length > 0 && (
                     <ol className="mt-1 mb-1 ml-6 space-y-0.5 text-[11.5px] text-muted-foreground">
                       {[...it.setlists.setlist_songs]

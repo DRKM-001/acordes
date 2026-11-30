@@ -64,12 +64,38 @@ export async function removeSongFromSetlist(setlistId: string, songId: string) {
   revalidatePath(`/setlists/${setlistId}`);
 }
 
+/** Undo for a removal: put the song back at its old position with its old key. */
+export async function restoreSongToSetlist(
+  setlistId: string,
+  songId: string,
+  position: number,
+  keyOverride: string | null,
+) {
+  const supabase = await createClient();
+  await supabase.from("setlist_songs").insert({
+    setlist_id: setlistId,
+    song_id: songId,
+    position,
+    key_override: keyOverride,
+  });
+  revalidatePath(`/setlists/${setlistId}`);
+}
+
+/** Move a set list to another of the user's orgs (RLS checks membership of both). */
+export async function moveSetlist(id: string, formData: FormData) {
+  const orgId = String(formData.get("org_id") ?? "");
+  if (!orgId) return;
+  const supabase = await createClient();
+  await supabase.from("setlists").update({ org_id: orgId }).eq("id", id);
+  revalidatePath(`/setlists/${id}`);
+  revalidatePath("/setlists");
+}
+
 export async function deleteSetlist(id: string) {
   const supabase = await createClient();
   await supabase.from("setlists").delete().eq("id", id);
   revalidatePath("/setlists");
-  revalidatePath("/manage/setlists");
-  redirect("/manage/setlists");
+  redirect("/setlists");
 }
 
 const KEYS = [

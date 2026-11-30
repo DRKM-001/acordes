@@ -5,7 +5,6 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import {
   Library,
-  ListChecks,
   Plus,
   ListPlus,
   LogOut,
@@ -98,9 +97,6 @@ function MenuItems({
       <DropdownMenuGroup>
         <DropdownMenuItem render={<Link href="/manage" />}>
           <Library className="size-4" /> {t("manager.mySongs")}
-        </DropdownMenuItem>
-        <DropdownMenuItem render={<Link href="/manage/setlists" />}>
-          <ListChecks className="size-4" /> {t("manager.mySetlists")}
         </DropdownMenuItem>
       </DropdownMenuGroup>
       <DropdownMenuSeparator />
@@ -263,10 +259,6 @@ function UserDrawer({
                 <Link href="/manage" className={row} onClick={close}>
                   <Library className="size-5 text-muted-foreground" />{" "}
                   {t("manager.mySongs")}
-                </Link>
-                <Link href="/manage/setlists" className={row} onClick={close}>
-                  <ListChecks className="size-5 text-muted-foreground" />{" "}
-                  {t("manager.mySetlists")}
                 </Link>
                 {org && (
                   <>
