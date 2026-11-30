@@ -185,7 +185,7 @@ export default async function SetlistsPage({
                         )}
                       </ol>
                     )}
-                    <div className="mt-auto flex items-center gap-3 font-mono text-[11px] text-muted-foreground">
+                    <div className="mt-auto flex min-w-0 items-center gap-3 font-mono text-[11px] whitespace-nowrap text-muted-foreground">
                       <span className="inline-flex items-center gap-1">
                         <ListMusic className="size-3.5" /> {count}{" "}
                         {count === 1
