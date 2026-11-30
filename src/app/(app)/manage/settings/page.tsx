@@ -1,5 +1,7 @@
 import { Container } from "@/components/container";
 import { BackLink } from "@/components/back-link";
+import { SubmitButton } from "@/components/submit-button";
+import { SavedFlash } from "@/components/saved-flash";
 import { getViewer } from "@/lib/profile";
 import { updateProfile, removeAvatar } from "./actions";
 import { AvatarPicker } from "@/components/avatar-picker";
@@ -71,12 +73,12 @@ export default async function SettingsPage({
 
             {error && <p className="text-sm text-destructive">{error}</p>}
             {saved && !error && (
-              <p className="text-sm text-muted-foreground">
-                {t("settings.saved")}
-              </p>
+              <SavedFlash message={t("settings.savedShort")} />
             )}
 
-            <Button type="submit">{t("settings.save")}</Button>
+            <SubmitButton pendingLabel={t("common.saving")}>
+              {t("settings.save")}
+            </SubmitButton>
           </form>
           {viewer.avatarUrl && (
             <form action={removeAvatar} className="mt-3">

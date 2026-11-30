@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BackLink } from "@/components/back-link";
+import { SubmitButton } from "@/components/submit-button";
 import { getTz } from "@/lib/tz-server";
 import { partsInTz } from "@/lib/tz";
 import { notFound } from "next/navigation";
@@ -172,9 +173,9 @@ export default async function EventPage({ params }: PageProps<"/events/[id]">) {
           notes: event.notes,
         }}
       />
-      <Button type="submit" size="sm">
+      <SubmitButton size="sm" pendingLabel={t("common.saving")}>
         {t("orgPage.save")}
-      </Button>
+      </SubmitButton>
     </form>
   ) : null;
   return (

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BackLink } from "@/components/back-link";
+import { SubmitButton } from "@/components/submit-button";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { Play, Building2 } from "lucide-react";
@@ -180,9 +181,9 @@ export default async function SetlistPage({
           defaultValue={setlist.notes ?? ""}
         />
       </div>
-      <Button type="submit" size="sm">
+      <SubmitButton size="sm" pendingLabel={t("common.saving")}>
         {t("orgPage.save")}
-      </Button>
+      </SubmitButton>
     </form>
   );
   return (

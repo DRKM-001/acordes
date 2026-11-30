@@ -72,14 +72,19 @@ function MenuItems({
   return (
     <>
       <DropdownMenuGroup>
-        <DropdownMenuLabel className="font-normal">
-          <div className="truncate text-sm font-medium">{viewer.name}</div>
+        <DropdownMenuItem
+          render={<Link href="/manage/settings" />}
+          className="flex-col items-start gap-0"
+        >
+          <div className="w-full truncate text-sm font-medium">
+            {viewer.name}
+          </div>
           {viewer.email && (
-            <div className="truncate text-xs text-muted-foreground">
+            <div className="w-full truncate text-xs text-muted-foreground">
               {viewer.email}
             </div>
           )}
-        </DropdownMenuLabel>
+        </DropdownMenuItem>
       </DropdownMenuGroup>
       <DropdownMenuSeparator />
       <DropdownMenuGroup className="sm:hidden">
@@ -226,17 +231,24 @@ function UserDrawer({
               }}
             >
               <div className="flex items-center gap-3 px-4 py-4">
-                <UserAvatar viewer={viewer} className="size-10" />
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-medium">
-                    {viewer.name}
-                  </div>
-                  {viewer.email && (
-                    <div className="truncate text-xs text-muted-foreground">
-                      {viewer.email}
+                {/* Your photo + name → your profile settings */}
+                <Link
+                  href="/manage/settings"
+                  onClick={close}
+                  className="-m-1.5 flex min-w-0 flex-1 items-center gap-3 rounded-lg p-1.5 active:bg-muted"
+                >
+                  <UserAvatar viewer={viewer} className="size-10" />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-sm font-medium">
+                      {viewer.name}
                     </div>
-                  )}
-                </div>
+                    {viewer.email && (
+                      <div className="truncate text-xs text-muted-foreground">
+                        {viewer.email}
+                      </div>
+                    )}
+                  </div>
+                </Link>
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
@@ -424,10 +436,12 @@ function OrgGlyph({
 }
 
 /** Menu sections: groups first, then artist profiles (labelled only when there are artists). */
-function orgSections<O extends { kind?: string }>(
-  orgs: O[],
+function orgSections<O extends { kind?: string; is_personal?: boolean }>(
+  all: O[],
   t: (k: "org.label" | "org.groups" | "org.artists") => string,
 ): [string, O[]][] {
+  // Your personal space isn't listed: your photo at the top of the menu is "you".
+  const orgs = all.filter((o) => !o.is_personal);
   const groups = orgs.filter((o) => o.kind !== "artist");
   const artists = orgs.filter((o) => o.kind === "artist");
   if (!artists.length) return [[t("org.label"), groups]];

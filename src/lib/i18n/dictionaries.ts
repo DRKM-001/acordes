@@ -319,6 +319,8 @@ const en = {
   "settings.bio": "Bio",
   "settings.bioPlaceholder": "Bass, vocals · worship at Tierra Santa",
   "settings.saved": "Saved.",
+  "settings.savedShort": "Saved",
+  "common.saving": "Saving…",
   "settings.save": "Save changes",
   "settings.removeAvatar": "Remove avatar",
 
@@ -678,6 +680,8 @@ const es: Dict = {
   "settings.bio": "Bio",
   "settings.bioPlaceholder": "Bajo, voz · alabanza en Tierra Santa",
   "settings.saved": "Guardado.",
+  "settings.savedShort": "Guardado",
+  "common.saving": "Guardando…",
   "settings.save": "Guardar cambios",
   "settings.removeAvatar": "Quitar avatar",
 
