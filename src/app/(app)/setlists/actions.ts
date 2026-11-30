@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentOrg } from "@/lib/org/server";
+import { getArtist } from "@/lib/artists";
 
 export async function createSetlist(formData: FormData) {
   const supabase = await createClient();
@@ -182,4 +183,33 @@ export async function reorderSetlist(
     ),
   );
   revalidatePath(`/setlists/${setlistId}`);
+}
+
+/** One tap from an artist page: a new set list in the current group with all their songs. */
+export async function setlistFromArtist(slug: string) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect(`/login?next=/artists/${slug}`);
+  const artist = await getArtist(slug);
+  if (!artist) redirect("/artists");
+  const org = await getCurrentOrg();
+  if (!org) redirect("/org/new?error=Create+or+join+an+organization+first");
+
+  const { data, error } = await supabase
+    .from("setlists")
+    .insert({ name: artist.name, created_by: user.id, org_id: org.id })
+    .select("id")
+    .single();
+  if (error || !data) redirect(`/artists/${slug}`);
+  await supabase.from("setlist_songs").insert(
+    artist.songs.map((s, position) => ({
+      setlist_id: data.id,
+      song_id: s.id,
+      position,
+    })),
+  );
+  revalidatePath("/setlists");
+  redirect(`/setlists/${data.id}`);
 }

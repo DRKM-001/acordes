@@ -13,6 +13,7 @@ import {
 } from "@/lib/chords";
 import { ExportMenu } from "@/components/export-menu";
 import { cn } from "@/lib/utils";
+import { artistSlug } from "@/lib/artist-slug";
 import { useT } from "@/lib/i18n/client";
 import { ShareButton } from "@/components/share-button";
 import { ChordHover } from "@/components/chord-hover";
@@ -201,7 +202,17 @@ export function ChordSheet({
               </Button>
             )}
           </h1>
-          {artist && <p className="text-sm text-muted-foreground">{artist}</p>}
+          {artist &&
+            (perform ? (
+              <p className="text-sm text-muted-foreground">{artist}</p>
+            ) : (
+              <Link
+                href={`/artists/${artistSlug(artist)}`}
+                className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+              >
+                {artist}
+              </Link>
+            ))}
           {(tempo || timeSig || structure.length > 0) && (
             <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 font-mono text-[11px] text-muted-foreground/80">
               {(tempo || timeSig) && (
