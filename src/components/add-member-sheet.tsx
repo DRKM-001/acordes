@@ -11,10 +11,7 @@ import { Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/lib/i18n/client";
 
-/**
- * "+ Add member" button that opens a sheet (bottom on phones, centered on desktop).
- * The forms inside are server-rendered and passed as children.
- */
+/** "+ Add member" button that opens the invite sheet. */
 export function AddMemberSheet({
   children,
   defaultOpen = false,
@@ -23,6 +20,40 @@ export function AddMemberSheet({
   defaultOpen?: boolean;
 }) {
   const t = useT();
+  return (
+    <Sheet
+      title={t("orgPage.addMember")}
+      defaultOpen={defaultOpen}
+      trigger={
+        <>
+          <Plus className="size-4" /> {t("orgPage.addMember")}
+        </>
+      }
+    >
+      {children}
+    </Sheet>
+  );
+}
+
+/**
+ * A button that opens a sheet (bottom on phones, centered on desktop).
+ * Contents are server-rendered and passed as children.
+ */
+export function Sheet({
+  title,
+  trigger,
+  triggerVariant = "default",
+  triggerClassName,
+  children,
+  defaultOpen = false,
+}: {
+  title: ReactNode;
+  trigger: ReactNode;
+  triggerVariant?: "default" | "ghost" | "outline";
+  triggerClassName?: string;
+  children: ReactNode;
+  defaultOpen?: boolean;
+}) {
   const [open, setOpen] = useState(defaultOpen);
   const mounted = useSyncExternalStore(
     () => () => {},
@@ -43,8 +74,13 @@ export function AddMemberSheet({
 
   return (
     <>
-      <Button size="sm" onClick={() => setOpen(true)}>
-        <Plus className="size-4" /> {t("orgPage.addMember")}
+      <Button
+        size="sm"
+        variant={triggerVariant}
+        className={triggerClassName}
+        onClick={() => setOpen(true)}
+      >
+        {trigger}
       </Button>
       {mounted &&
         open &&
@@ -62,9 +98,7 @@ export function AddMemberSheet({
             />
             <div className="relative max-h-[85dvh] w-full overflow-y-auto rounded-t-2xl border bg-background p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-xl animate-sheet-up sm:animate-none sm:max-w-md sm:rounded-2xl sm:p-6">
               <div className="mb-4 flex items-center justify-between">
-                <h2 className="text-base font-semibold">
-                  {t("orgPage.addMember")}
-                </h2>
+                <h2 className="text-base font-semibold">{title}</h2>
                 <Button
                   variant="ghost"
                   size="icon-sm"

@@ -1,11 +1,22 @@
 import { notFound } from "next/navigation";
-import { Link2, User } from "lucide-react";
+import Link from "next/link";
+import {
+  Link2,
+  User,
+  ChevronRight,
+  Plus,
+  ListMusic,
+  Clock3,
+} from "lucide-react";
 import { Container } from "@/components/container";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { CopyButton } from "@/components/copy-button";
 import { MemberMenu } from "@/components/member-menu";
-import { AddMemberSheet } from "@/components/add-member-sheet";
+import { AddMemberSheet, Sheet } from "@/components/add-member-sheet";
+import { CopyIconButton } from "@/components/copy-icon-button";
+import { formatWhen } from "@/lib/events";
+import { isoHoursAgo, timeAgo } from "@/lib/time";
 import { OrgAvatarPicker } from "@/components/org-avatar-picker";
 import { Badge } from "@/components/ui/badge";
 import { InlineRename } from "@/components/inline-rename";
@@ -54,7 +65,7 @@ export default async function OrgPage({
   const org = orgs.find((o) => o.slug === slug);
   if (!org) notFound();
   const admin = isAdmin(org.role);
-  const { t } = await getT();
+  const { t, locale } = await getT();
   const emailEnabled = !!process.env.RESEND_API_KEY;
   const supabase = await createClient();
   const {
@@ -102,6 +113,46 @@ export default async function OrgPage({
     profiles: byId.get(m.user_id) ?? null,
   }));
   const owners = members.filter((m) => m.role === "owner").length;
+
+  const [{ data: rawEvents }, { data: rawSetlists }] = await Promise.all([
+    supabase
+      .from("events")
+      .select("id, name, starts_at, place")
+      .eq("org_id", org.id)
+      .gte("starts_at", isoHoursAgo(6))
+      .order("starts_at")
+      .limit(5)
+      .returns<
+        {
+          id: string;
+          name: string;
+          starts_at: string | null;
+          place: string | null;
+        }[]
+      >(),
+    supabase
+      .from("setlists")
+      .select(
+        "id, name, updated_at, setlist_songs(position, key_override, songs(title, key))",
+      )
+      .eq("org_id", org.id)
+      .order("updated_at", { ascending: false })
+      .limit(8)
+      .returns<
+        {
+          id: string;
+          name: string;
+          updated_at: string;
+          setlist_songs: {
+            position: number;
+            key_override: string | null;
+            songs: { title: string; key: string | null } | null;
+          }[];
+        }[]
+      >(),
+  ]);
+  const events = rawEvents ?? [];
+  const setlists = rawSetlists ?? [];
   const roleLabels: Record<OrgRole, string> = {
     owner: t("orgPage.role.owner"),
     admin: t("orgPage.role.admin"),
@@ -258,7 +309,13 @@ export default async function OrgPage({
               </h1>
             )}
             <p className="mt-0.5 flex flex-wrap items-center gap-x-2 font-mono text-xs text-muted-foreground">
-              <span>acordes.io/org/{org.slug}</span>
+              <span className="inline-flex items-center gap-1">
+                acordes.io/org/{org.slug}
+                <CopyIconButton
+                  text={`${site}/org/${org.slug}`}
+                  label={t("orgPage.copyLink")}
+                />
+              </span>
               <span>·</span>
               <span>
                 {members.length}{" "}
@@ -288,121 +345,290 @@ export default async function OrgPage({
           </p>
         )}
 
-        {/* Members */}
-        <section className="space-y-3">
-          <div className="flex items-center gap-3">
-            <div className="flex -space-x-2">
-              {members.slice(0, 6).map((m) => {
+        {/* Members: avatar stack opens the list; + Add member opens invites */}
+        <div className="flex items-center gap-3">
+          <Sheet
+            title={`${t("orgPage.members")} · ${members.length}`}
+            triggerVariant="ghost"
+            triggerClassName="-ml-2 h-auto gap-3 px-2 py-1"
+            trigger={
+              <>
+                <span className="flex -space-x-2">
+                  {members.slice(0, 6).map((m) => {
+                    const name = m.profiles?.display_name || "—";
+                    return (
+                      <Avatar
+                        key={m.user_id}
+                        className="size-8 ring-2 ring-background"
+                      >
+                        {m.profiles?.avatar_url && (
+                          <AvatarImage src={m.profiles.avatar_url} alt={name} />
+                        )}
+                        <AvatarFallback className="text-[10px]">
+                          {initials(name)}
+                        </AvatarFallback>
+                      </Avatar>
+                    );
+                  })}
+                  {members.length > 6 && (
+                    <span className="flex size-8 items-center justify-center rounded-full border bg-muted font-mono text-[10px] ring-2 ring-background">
+                      +{members.length - 6}
+                    </span>
+                  )}
+                </span>
+                <span className="font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
+                  {t("orgPage.members")} · {members.length}
+                </span>
+                <ChevronRight className="size-3.5 text-muted-foreground" />
+              </>
+            }
+          >
+            <ul className="divide-y rounded-lg border">
+              {members.map((m) => {
                 const name = m.profiles?.display_name || "—";
+                const isSelf = m.user_id === user?.id;
+                const lastOwner = m.role === "owner" && owners <= 1;
+                const canChangeRole =
+                  admin &&
+                  !org.is_personal &&
+                  !lastOwner &&
+                  !(org.role !== "owner" && m.role === "owner");
+                const canRemove = admin && !isSelf && m.role !== "owner";
                 return (
-                  <Avatar
+                  <li
                     key={m.user_id}
-                    className="size-8 ring-2 ring-background"
+                    className="flex items-center gap-3 px-3 py-2.5"
                   >
-                    {m.profiles?.avatar_url && (
-                      <AvatarImage src={m.profiles.avatar_url} alt={name} />
-                    )}
-                    <AvatarFallback className="text-[10px]">
-                      {initials(name)}
-                    </AvatarFallback>
-                  </Avatar>
+                    <Avatar className="size-9">
+                      {m.profiles?.avatar_url && (
+                        <AvatarImage src={m.profiles.avatar_url} alt={name} />
+                      )}
+                      <AvatarFallback className="text-xs">
+                        {initials(name)}
+                      </AvatarFallback>
+                    </Avatar>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-medium">
+                        {name}
+                        {isSelf && (
+                          <span className="font-normal text-muted-foreground">
+                            {" "}
+                            · {t("manager.you")}
+                          </span>
+                        )}
+                      </span>
+                      <span className="block truncate text-xs text-muted-foreground">
+                        {m.profiles?.bio || (
+                          <span className="font-mono text-[11px]">
+                            {t("orgPage.since")} {m.created_at.slice(0, 10)}
+                          </span>
+                        )}
+                      </span>
+                    </span>
+                    <Badge
+                      variant={
+                        m.role === "owner"
+                          ? "default"
+                          : m.role === "admin"
+                            ? "secondary"
+                            : "outline"
+                      }
+                      className="font-mono text-[10px]"
+                    >
+                      {roleLabels[m.role]}
+                    </Badge>
+                    <MemberMenu
+                      name={name}
+                      role={m.role}
+                      canChangeRole={canChangeRole}
+                      canMakeOwner={org.role === "owner"}
+                      canRemove={canRemove}
+                      labels={roleLabels}
+                      setRole={setMemberRole.bind(
+                        null,
+                        org.id,
+                        org.slug,
+                        m.user_id,
+                      )}
+                      remove={removeMember.bind(
+                        null,
+                        org.id,
+                        org.slug,
+                        m.user_id,
+                      )}
+                    />
+                  </li>
                 );
               })}
-              {members.length > 6 && (
-                <span className="flex size-8 items-center justify-center rounded-full border bg-muted font-mono text-[10px] ring-2 ring-background">
-                  +{members.length - 6}
-                </span>
-              )}
+            </ul>
+          </Sheet>
+          {canAdd && (
+            <div className="ml-auto">
+              <AddMemberSheet defaultOpen={inviteStatus !== null}>
+                {inviteForms}
+              </AddMemberSheet>
             </div>
-            <h2 className="font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
-              {t("orgPage.members")} · {members.length}
-            </h2>
-            {canAdd && (
-              <div className="ml-auto">
-                <AddMemberSheet defaultOpen={inviteStatus !== null}>
-                  {inviteForms}
-                </AddMemberSheet>
-              </div>
-            )}
-          </div>
-          <ul className="divide-y rounded-lg border">
-            {members.map((m) => {
-              const name = m.profiles?.display_name || "—";
-              const isSelf = m.user_id === user?.id;
-              const lastOwner = m.role === "owner" && owners <= 1;
-              const canChangeRole =
-                admin &&
-                !org.is_personal &&
-                !lastOwner &&
-                !(org.role !== "owner" && m.role === "owner");
-              const canRemove = admin && !isSelf && m.role !== "owner";
-              return (
-                <li
-                  key={m.user_id}
-                  className="flex items-center gap-3 px-3 py-2.5"
+          )}
+        </div>
+
+        {/* Events */}
+        {!org.is_personal && (
+          <section className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
+                {t("orgPage.upcoming")}
+              </h2>
+              <div className="flex items-center gap-1">
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  nativeButton={false}
+                  render={<Link href="/events/new" />}
                 >
-                  <Avatar className="size-9">
-                    {m.profiles?.avatar_url && (
-                      <AvatarImage src={m.profiles.avatar_url} alt={name} />
-                    )}
-                    <AvatarFallback className="text-xs">
-                      {initials(name)}
-                    </AvatarFallback>
-                  </Avatar>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-medium">
-                      {name}
-                      {isSelf && (
-                        <span className="font-normal text-muted-foreground">
-                          {" "}
-                          · {t("manager.you")}
+                  <Plus className="size-3.5" /> {t("orgPage.newEvent")}
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  className="text-muted-foreground"
+                  nativeButton={false}
+                  render={<Link href="/events" />}
+                >
+                  {t("orgPage.seeAll")}
+                </Button>
+              </div>
+            </div>
+            {events.length === 0 ? (
+              <p className="rounded-lg border border-dashed p-6 text-center font-mono text-xs text-muted-foreground">
+                {t("orgPage.noEvents")}
+              </p>
+            ) : (
+              <ul className="divide-y rounded-lg border">
+                {events.map((e) => (
+                  <li key={e.id}>
+                    <Link
+                      href={`/events/${e.id}`}
+                      className="flex items-center gap-3 px-3 py-2.5 hover:bg-muted/40"
+                    >
+                      <span className="flex w-11 shrink-0 flex-col items-center rounded-md border py-1 leading-none">
+                        <span className="font-mono text-[9px] tracking-wider text-muted-foreground uppercase">
+                          {e.starts_at
+                            ? new Intl.DateTimeFormat(
+                                locale === "es" ? "es-MX" : "en-US",
+                                { month: "short" },
+                              ).format(new Date(e.starts_at))
+                            : "—"}
                         </span>
-                      )}
-                    </span>
-                    <span className="block truncate text-xs text-muted-foreground">
-                      {m.profiles?.bio || (
-                        <span className="font-mono text-[11px]">
-                          {t("orgPage.since")} {m.created_at.slice(0, 10)}
+                        <span className="text-base font-semibold">
+                          {e.starts_at
+                            ? new Date(e.starts_at).getUTCDate()
+                            : ""}
                         </span>
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-medium">
+                          {e.name}
+                        </span>
+                        <span className="block truncate font-mono text-[11px] text-muted-foreground">
+                          {[formatWhen(e.starts_at, locale), e.place]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </span>
+                      </span>
+                      <ChevronRight className="size-4 shrink-0 text-muted-foreground" />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        )}
+
+        {/* Set lists */}
+        <section className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
+              {t("setlists.title")} · {setlists.length}
+            </h2>
+            <div className="flex items-center gap-1">
+              <Button
+                variant="ghost"
+                size="xs"
+                nativeButton={false}
+                render={<Link href="/setlists/new" />}
+              >
+                <Plus className="size-3.5" /> {t("orgPage.newSetlist")}
+              </Button>
+              <Button
+                variant="ghost"
+                size="xs"
+                className="text-muted-foreground"
+                nativeButton={false}
+                render={<Link href="/setlists" />}
+              >
+                {t("orgPage.seeAll")}
+              </Button>
+            </div>
+          </div>
+          {setlists.length === 0 ? (
+            <p className="rounded-lg border border-dashed p-6 text-center font-mono text-xs text-muted-foreground">
+              {t("setlists.none")}
+            </p>
+          ) : (
+            <ul className="grid gap-3 sm:grid-cols-2">
+              {setlists.map((sl) => {
+                const songs = [...(sl.setlist_songs ?? [])]
+                  .filter((x) => x.songs)
+                  .sort((a, b) => a.position - b.position);
+                return (
+                  <li key={sl.id}>
+                    <Link
+                      href={`/setlists/${sl.id}`}
+                      className="flex h-full flex-col gap-2 rounded-lg border bg-card p-4 transition-colors hover:border-foreground/30 hover:bg-muted/30"
+                    >
+                      <span className="truncate font-semibold tracking-tight">
+                        {sl.name}
+                      </span>
+                      {songs.length > 0 && (
+                        <ol className="space-y-0.5 font-mono text-[11.5px] leading-5">
+                          {songs.slice(0, 4).map((x, i) => (
+                            <li key={i} className="flex items-baseline gap-2">
+                              <span className="w-4 shrink-0 text-right text-muted-foreground/50 tabular-nums">
+                                {i + 1}
+                              </span>
+                              <span className="min-w-0 flex-1 truncate text-foreground/80">
+                                {x.songs!.title}
+                              </span>
+                              <span className="shrink-0 font-bold text-chord">
+                                {x.key_override ?? x.songs!.key ?? ""}
+                              </span>
+                            </li>
+                          ))}
+                          {songs.length > 4 && (
+                            <li className="pl-6 text-muted-foreground/60">
+                              +{songs.length - 4}
+                            </li>
+                          )}
+                        </ol>
                       )}
-                    </span>
-                  </span>
-                  <Badge
-                    variant={
-                      m.role === "owner"
-                        ? "default"
-                        : m.role === "admin"
-                          ? "secondary"
-                          : "outline"
-                    }
-                    className="font-mono text-[10px]"
-                  >
-                    {roleLabels[m.role]}
-                  </Badge>
-                  <MemberMenu
-                    name={name}
-                    role={m.role}
-                    canChangeRole={canChangeRole}
-                    canMakeOwner={org.role === "owner"}
-                    canRemove={canRemove}
-                    labels={roleLabels}
-                    setRole={setMemberRole.bind(
-                      null,
-                      org.id,
-                      org.slug,
-                      m.user_id,
-                    )}
-                    remove={removeMember.bind(
-                      null,
-                      org.id,
-                      org.slug,
-                      m.user_id,
-                    )}
-                  />
-                </li>
-              );
-            })}
-          </ul>
+                      <span className="mt-auto flex items-center gap-3 font-mono text-[11px] whitespace-nowrap text-muted-foreground">
+                        <span className="inline-flex items-center gap-1">
+                          <ListMusic className="size-3.5" /> {songs.length}{" "}
+                          {songs.length === 1
+                            ? t("col.song")
+                            : t("col.songs").toLowerCase()}
+                        </span>
+                        <span className="inline-flex items-center gap-1">
+                          <Clock3 className="size-3.5" /> {t("setlists.edited")}{" "}
+                          {timeAgo(sl.updated_at, locale)}
+                        </span>
+                      </span>
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </section>
       </div>
     </Container>
