@@ -26,7 +26,6 @@ export async function SiteHeader() {
           {viewer && (
             <>
               <Button variant="ghost" size="sm" nativeButton={false} render={<Link href="/" />}>{t("nav.songs")}</Button>
-              <Button variant="ghost" size="sm" nativeButton={false} render={<Link href="/artists" />}>{t("nav.artists")}</Button>
               <Button variant="ghost" size="sm" nativeButton={false} render={<Link href="/setlists" />}>{t("nav.setlists")}</Button>
               <Button variant="ghost" size="sm" nativeButton={false} render={<Link href="/events" />}>{t("nav.events")}</Button>
             </>

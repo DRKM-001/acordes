@@ -14,7 +14,6 @@ import {
   Check,
   Building2,
   Music2,
-  MicVocal,
   ListMusic,
   CalendarDays,
 } from "lucide-react";
@@ -86,9 +85,6 @@ function MenuItems({
       <DropdownMenuGroup className="sm:hidden">
         <DropdownMenuItem render={<Link href="/" />}>
           <Music2 className="size-4" /> {t("nav.songs")}
-        </DropdownMenuItem>
-        <DropdownMenuItem render={<Link href="/artists" />}>
-          <MicVocal className="size-4" /> {t("nav.artists")}
         </DropdownMenuItem>
         <DropdownMenuItem render={<Link href="/setlists" />}>
           <ListMusic className="size-4" /> {t("nav.setlists")}
@@ -250,10 +246,6 @@ function UserDrawer({
                 <Link href="/" className={row} onClick={close}>
                   <Music2 className="size-5 text-muted-foreground" />{" "}
                   {t("nav.songs")}
-                </Link>
-                <Link href="/artists" className={row} onClick={close}>
-                  <MicVocal className="size-5 text-muted-foreground" />{" "}
-                  {t("nav.artists")}
                 </Link>
                 <Link href="/setlists" className={row} onClick={close}>
                   <ListMusic className="size-5 text-muted-foreground" />{" "}
