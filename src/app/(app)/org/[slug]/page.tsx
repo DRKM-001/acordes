@@ -224,7 +224,7 @@ export default async function OrgPage({
   ) : null;
 
   return (
-    <Container className="max-w-3xl">
+    <Container className="max-w-4xl">
       <div className="space-y-8">
         {/* Header */}
         <div className="flex items-start gap-4">

@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Plus, CalendarDays, MapPin, Building2, ListMusic } from "lucide-react";
+import { Plus, CalendarDays, MapPin, ListMusic } from "lucide-react";
+import { OrgChip } from "@/components/org-chip";
 import { Container } from "@/components/container";
 import { Button } from "@/components/ui/button";
 import { ShareButton } from "@/components/share-button";
@@ -97,12 +98,7 @@ export default async function EventsPage() {
               {t("events.title")}
             </h1>
             {org ? (
-              <Link
-                href={`/org/${org.slug}`}
-                className="inline-flex items-center gap-1.5 font-mono text-xs text-muted-foreground hover:text-foreground"
-              >
-                <Building2 className="size-3.5" /> {org.name}
-              </Link>
+              <OrgChip org={org} />
             ) : (
               <p className="text-sm text-muted-foreground">
                 {t("events.subtitle")}

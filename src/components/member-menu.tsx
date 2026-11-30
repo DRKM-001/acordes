@@ -44,7 +44,9 @@ export function MemberMenu({
 }) {
   const t = useT();
   const [pending, start] = useTransition();
-  if (!canChangeRole && !canRemove) return null;
+  // Keep the column even when there is nothing to do, so rows line up.
+  if (!canChangeRole && !canRemove)
+    return <span className="size-8 shrink-0" aria-hidden />;
   const roles: { r: OrgRole; icon: typeof User; show: boolean }[] = [
     { r: "owner", icon: ShieldCheck, show: canMakeOwner },
     { r: "admin", icon: Shield, show: true },

@@ -164,6 +164,7 @@ const en = {
   // set lists (public)
   "setlists.title": "Set lists",
   "setlists.subtitle": "Songs grouped for a gathering.",
+  "setlists.edited": "edited",
   "setlists.new": "New set list",
   "setlists.none": "No set lists yet.",
   "setlist.delete": "Delete set list",
@@ -468,6 +469,7 @@ const es: Dict = {
 
   "setlists.title": "Listas",
   "setlists.subtitle": "Canciones agrupadas para una reunión.",
+  "setlists.edited": "editada",
   "setlists.new": "Nueva lista",
   "setlists.none": "Aún no hay listas.",
   "setlist.delete": "Eliminar lista",

@@ -10,6 +10,7 @@ import {
   MapPin,
   ListMusic,
   Music2,
+  FileDown,
 } from "lucide-react";
 import { Container } from "@/components/container";
 import { createClient } from "@/lib/supabase/server";
@@ -175,6 +176,25 @@ export default async function EventPage({ params }: PageProps<"/events/[id]">) {
                 render={<Link href={`/events/${id}/play`} />}
               >
                 <Play className="size-3.5" /> {t("events.play")}
+              </Button>
+            )}
+            {songCount > 0 && (
+              <Button
+                variant="ghost"
+                size="icon-sm"
+                className="text-muted-foreground hover:text-foreground"
+                nativeButton={false}
+                render={
+                  <a
+                    href={`/events/${id}/print`}
+                    target="_blank"
+                    rel="noopener"
+                  />
+                }
+                aria-label={t("print.button")}
+                title={t("print.save")}
+              >
+                <FileDown className="size-4" />
               </Button>
             )}
             {canDelete && (

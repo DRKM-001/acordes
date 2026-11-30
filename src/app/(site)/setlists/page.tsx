@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Plus, CalendarDays, ListMusic } from "lucide-react";
+import { Plus, CalendarDays, ListMusic, Clock3 } from "lucide-react";
+import { OrgChip } from "@/components/org-chip";
 import { Container } from "@/components/container";
 import { Button } from "@/components/ui/button";
 import { ShareButton } from "@/components/share-button";
@@ -7,14 +8,15 @@ import { createClient } from "@/lib/supabase/server";
 import type { Setlist } from "@/lib/types";
 import { getT } from "@/lib/i18n/server";
 import { getMyOrgs, getCurrentOrg } from "@/lib/org/server";
+import { formatWhen } from "@/lib/events";
+import { isoHoursAgo, timeAgo } from "@/lib/time";
 import { setSetlistPublic } from "@/app/(app)/setlists/actions";
-import { Building2 } from "lucide-react";
 
 export const metadata = { title: "Set lists" };
 
 type Row = Pick<
   Setlist,
-  "id" | "name" | "event_date" | "notes" | "is_public"
+  "id" | "name" | "event_date" | "notes" | "is_public" | "updated_at"
 > & {
   setlist_songs: {
     position: number;
@@ -28,7 +30,7 @@ export default async function SetlistsPage({
 }: PageProps<"/setlists">) {
   const sp = await searchParams;
   const join = typeof sp.join === "string" ? sp.join : null;
-  const { t } = await getT();
+  const { t, locale } = await getT();
   const supabase = await createClient();
   const {
     data: { user },
@@ -39,12 +41,38 @@ export default async function SetlistsPage({
     ? await supabase
         .from("setlists")
         .select(
-          "id, name, event_date, notes, setlist_songs(position, key_override, songs(title, key))",
+          "id, name, event_date, notes, is_public, updated_at, setlist_songs(position, key_override, songs(title, key))",
         )
         .eq("org_id", org.id)
         .order("event_date", { ascending: false, nullsFirst: false })
         .returns<Row[]>()
     : { data: [] as Row[] };
+
+  // Next upcoming event each set list is part of (one query for the whole page).
+  const ids = (setlists ?? []).map((s) => s.id);
+  const { data: uses } = ids.length
+    ? await supabase
+        .from("event_items")
+        .select("setlist_id, events!inner(id, name, starts_at)")
+        .in("setlist_id", ids)
+        .gte("events.starts_at", isoHoursAgo(6))
+        .returns<
+          {
+            setlist_id: string;
+            events: { id: string; name: string; starts_at: string | null };
+          }[]
+        >()
+    : { data: [] };
+  const nextEvent = new Map<
+    string,
+    { name: string; starts_at: string | null }
+  >();
+  for (const u of uses ?? []) {
+    const cur = nextEvent.get(u.setlist_id);
+    if (!cur || (u.events.starts_at ?? "") < (cur.starts_at ?? ""))
+      nextEvent.set(u.setlist_id, u.events);
+  }
+  const ago = (iso: string) => timeAgo(iso, locale);
 
   return (
     <Container className="max-w-4xl">
@@ -55,15 +83,7 @@ export default async function SetlistsPage({
               {t("setlists.title")}
             </h1>
             {org ? (
-              <Link
-                href={`/org/${org.slug}`}
-                className="inline-flex items-center gap-1.5 font-mono text-xs text-muted-foreground hover:text-foreground"
-              >
-                <Building2 className="size-3.5" /> {org.name}
-                {orgs.length > 1 && (
-                  <span className="opacity-60">· {t("org.switchHint")}</span>
-                )}
-              </Link>
+              <OrgChip org={org} />
             ) : (
               <p className="text-sm text-muted-foreground">
                 {t("setlists.subtitle")}
@@ -136,7 +156,11 @@ export default async function SetlistsPage({
                         title={s.name}
                         size="icon-xs"
                         className="-mt-1 -mr-1 shrink-0"
-                        enable={!s.is_public ? setSetlistPublic.bind(null, s.id, true) : undefined}
+                        enable={
+                          !s.is_public
+                            ? setSetlistPublic.bind(null, s.id, true)
+                            : undefined
+                        }
                       />
                     </div>
                     {shown.length > 0 && (
@@ -168,9 +192,27 @@ export default async function SetlistsPage({
                           ? t("col.song")
                           : t("col.songs").toLowerCase()}
                       </span>
-                      {s.event_date && (
-                        <span className="inline-flex items-center gap-1 tabular-nums">
-                          <CalendarDays className="size-3.5" /> {s.event_date}
+                      {nextEvent.has(s.id) ? (
+                        <span className="inline-flex min-w-0 items-center gap-1 text-foreground/80">
+                          <CalendarDays className="size-3.5 shrink-0 text-chord" />
+                          <span className="truncate">
+                            {nextEvent.get(s.id)!.name}
+                            {nextEvent.get(s.id)!.starts_at && (
+                              <span className="text-muted-foreground">
+                                {" "}
+                                ·{" "}
+                                {formatWhen(
+                                  nextEvent.get(s.id)!.starts_at,
+                                  locale,
+                                )}
+                              </span>
+                            )}
+                          </span>
+                        </span>
+                      ) : (
+                        <span className="inline-flex items-center gap-1">
+                          <Clock3 className="size-3.5" /> {t("setlists.edited")}{" "}
+                          {ago(s.updated_at)}
                         </span>
                       )}
                     </div>
