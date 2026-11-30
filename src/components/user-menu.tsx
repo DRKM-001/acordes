@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { Fragment, useEffect, useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import {
   Library,
@@ -103,18 +103,22 @@ function MenuItems({
       {org && (
         <>
           <DropdownMenuGroup>
-            <DropdownMenuLabel className="font-mono text-[10px] tracking-wider text-muted-foreground uppercase">
-              {t("org.label")}
-            </DropdownMenuLabel>
-            {org.orgs.map((o) => (
-              <DropdownMenuItem
-                key={o.id}
-                onClick={() => void switchOrg(o.slug, `/org/${o.slug}`)}
-              >
-                <OrgGlyph url={o.avatar_url} className="size-4" />
-                <span className="flex-1 truncate">{o.name}</span>
-                {org.current?.id === o.id && <Check className="size-4" />}
-              </DropdownMenuItem>
+            {orgSections(org.orgs, t).map(([label, list]) => (
+              <Fragment key={label}>
+                <DropdownMenuLabel className="font-mono text-[10px] tracking-wider text-muted-foreground uppercase">
+                  {label}
+                </DropdownMenuLabel>
+                {list.map((o) => (
+                  <DropdownMenuItem
+                    key={o.id}
+                    onClick={() => void switchOrg(o.slug, `/org/${o.slug}`)}
+                  >
+                    <OrgGlyph url={o.avatar_url} className="size-4" />
+                    <span className="flex-1 truncate">{o.name}</span>
+                    {org.current?.id === o.id && <Check className="size-4" />}
+                  </DropdownMenuItem>
+                ))}
+              </Fragment>
             ))}
             <DropdownMenuItem render={<Link href="/org/new" />}>
               <Plus className="size-4" /> {t("org.new")}
@@ -263,28 +267,32 @@ function UserDrawer({
                 {org && (
                   <>
                     <div className="my-1 border-t" />
-                    <div className="px-4 pt-2 pb-1 font-mono text-[10px] tracking-wider text-muted-foreground uppercase">
-                      {t("org.label")}
-                    </div>
-                    {org.orgs.map((o) => (
-                      <button
-                        key={o.id}
-                        type="button"
-                        onClick={() => {
-                          close();
-                          void switchOrg(o.slug, `/org/${o.slug}`);
-                        }}
-                        className={cn(row, "w-full text-left")}
-                      >
-                        <OrgGlyph
-                          url={o.avatar_url}
-                          className="size-5 text-muted-foreground"
-                        />
-                        <span className="flex-1 truncate">{o.name}</span>
-                        {org.current?.id === o.id && (
-                          <Check className="size-4" />
-                        )}
-                      </button>
+                    {orgSections(org.orgs, t).map(([label, list]) => (
+                      <Fragment key={label}>
+                        <div className="px-4 pt-2 pb-1 font-mono text-[10px] tracking-wider text-muted-foreground uppercase">
+                          {label}
+                        </div>
+                        {list.map((o) => (
+                          <button
+                            key={o.id}
+                            type="button"
+                            onClick={() => {
+                              close();
+                              void switchOrg(o.slug, `/org/${o.slug}`);
+                            }}
+                            className={cn(row, "w-full text-left")}
+                          >
+                            <OrgGlyph
+                              url={o.avatar_url}
+                              className="size-5 text-muted-foreground"
+                            />
+                            <span className="flex-1 truncate">{o.name}</span>
+                            {org.current?.id === o.id && (
+                              <Check className="size-4" />
+                            )}
+                          </button>
+                        ))}
+                      </Fragment>
                     ))}
                     <Link href="/org/new" className={row} onClick={close}>
                       <Plus className="size-5 text-muted-foreground" />{" "}
@@ -413,4 +421,18 @@ function OrgGlyph({
     // eslint-disable-next-line @next/next/no-img-element
     <img src={url} alt="" className={cn(className, "rounded object-cover")} />
   );
+}
+
+/** Menu sections: groups first, then artist profiles (labelled only when there are artists). */
+function orgSections<O extends { kind?: string }>(
+  orgs: O[],
+  t: (k: "org.label" | "org.groups" | "org.artists") => string,
+): [string, O[]][] {
+  const groups = orgs.filter((o) => o.kind !== "artist");
+  const artists = orgs.filter((o) => o.kind === "artist");
+  if (!artists.length) return [[t("org.label"), groups]];
+  return [
+    ...(groups.length ? [[t("org.groups"), groups] as [string, O[]]] : []),
+    [t("org.artists"), artists],
+  ];
 }

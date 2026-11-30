@@ -23,6 +23,7 @@ import { isoHoursAgo, timeAgo } from "@/lib/time";
 import { OrgAvatarPicker } from "@/components/org-avatar-picker";
 import { Badge } from "@/components/ui/badge";
 import { OrgMenu } from "@/components/org-menu";
+import { ArtistSongs } from "@/components/artist-songs";
 import { createClient } from "@/lib/supabase/server";
 import { getMyOrgs, isAdmin } from "@/lib/org/server";
 import {
@@ -351,7 +352,7 @@ export default async function OrgPage({
           )}
           <div className="min-w-0 flex-1">
             <p className="font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
-              {t("orgPage.kicker")}
+              {org.kind === "artist" ? t("artist.kicker") : t("orgPage.kicker")}
             </p>
             <h1 className="truncate text-2xl font-semibold tracking-tight">
               {org.name}
@@ -538,8 +539,11 @@ export default async function OrgPage({
           </Sheet>
         </div>
 
+        {/* Artist profiles: songs first */}
+        {org.kind === "artist" && <ArtistSongs orgId={org.id} canAdd />}
+
         {/* Events */}
-        {!org.is_personal && (
+        {!org.is_personal && org.kind !== "artist" && (
           <section className="space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
@@ -705,13 +709,15 @@ async function PublicOrg({ slug }: { slug: string }) {
   const supabase = await createClient();
   const { data: o } = await supabase
     .from("organizations")
-    .select("id, name, avatar_url, is_personal, description")
+    .select("id, name, avatar_url, is_personal, description, kind")
     .eq("slug", slug)
     .maybeSingle<{
       id: string;
       name: string;
       avatar_url: string | null;
       is_personal: boolean;
+      description: string | null;
+      kind: "group" | "artist";
     }>();
   if (!o || o.is_personal) notFound();
   const [
@@ -726,6 +732,44 @@ async function PublicOrg({ slug }: { slug: string }) {
     supabase.auth.getUser(),
   ]);
   const n = (count as number | null) ?? 0;
+  if (o.kind === "artist")
+    return (
+      <Container className="max-w-2xl">
+        <div className="space-y-6">
+          <div className="flex items-start gap-4">
+            <span className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border bg-muted/40 text-2xl font-semibold">
+              {o.avatar_url ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={o.avatar_url}
+                  alt={o.name}
+                  className="size-full object-cover"
+                />
+              ) : (
+                initials(o.name)
+              )}
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
+                {t("artist.kicker")}
+              </p>
+              <h1 className="text-3xl font-semibold tracking-tight">
+                {o.name}
+              </h1>
+              {o.description && (
+                <p className="mt-1 text-sm text-muted-foreground">
+                  {o.description}
+                </p>
+              )}
+            </div>
+          </div>
+          <ArtistSongs orgId={o.id} canAdd={false} />
+          <p className="font-mono text-[11px] text-muted-foreground">
+            {t("artist.publicNote")}
+          </p>
+        </div>
+      </Container>
+    );
   return (
     <Container className="max-w-md">
       <div className="mt-6 flex flex-col items-center gap-4 rounded-2xl border p-8 text-center">

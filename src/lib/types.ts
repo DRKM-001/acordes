@@ -27,6 +27,8 @@ export type Organization = {
   name: string;
   avatar_url: string | null;
   is_personal: boolean;
+  /** "group" (band, church) or "artist" (an artist profile). */
+  kind: "group" | "artist";
   created_by: string | null;
   created_at: string;
   updated_at: string;

@@ -1,3 +1,4 @@
+import { Users, MicVocal } from "lucide-react";
 import { Container } from "@/components/container";
 import { BackLink } from "@/components/back-link";
 import { Button } from "@/components/ui/button";
@@ -13,6 +14,7 @@ export default async function NewOrgPage({
 }: PageProps<"/org/new">) {
   const sp = await searchParams;
   const error = typeof sp.error === "string" ? sp.error : null;
+  const kind = sp.kind === "artist" ? "artist" : "group";
   const { t } = await getT();
   return (
     <Container>
@@ -27,6 +29,42 @@ export default async function NewOrgPage({
           </p>
         </div>
         <form action={createOrg} className="space-y-4">
+          <fieldset className="grid grid-cols-2 gap-2">
+            <legend className="sr-only">{t("orgNew.kind")}</legend>
+            {(
+              [
+                [
+                  "group",
+                  Users,
+                  t("orgNew.kindGroup"),
+                  t("orgNew.kindGroupHint"),
+                ],
+                [
+                  "artist",
+                  MicVocal,
+                  t("orgNew.kindArtist"),
+                  t("orgNew.kindArtistHint"),
+                ],
+              ] as const
+            ).map(([value, Icon, label, hint]) => (
+              <label
+                key={value}
+                className="flex cursor-pointer flex-col gap-1 rounded-lg border p-3 has-checked:border-foreground has-checked:bg-muted/40"
+              >
+                <input
+                  type="radio"
+                  name="kind"
+                  value={value}
+                  defaultChecked={kind === value}
+                  className="sr-only"
+                />
+                <span className="flex items-center gap-2 font-semibold">
+                  <Icon className="size-4" /> {label}
+                </span>
+                <span className="text-xs text-muted-foreground">{hint}</span>
+              </label>
+            ))}
+          </fieldset>
           <OrgNameFields
             labels={{
               name: t("orgNew.name"),

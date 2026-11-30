@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { ListPlus, Clock3 } from "lucide-react";
 import { Container } from "@/components/container";
@@ -7,7 +7,7 @@ import { BackLink } from "@/components/back-link";
 import { Button } from "@/components/ui/button";
 import { CopyIconButton } from "@/components/copy-icon-button";
 import { createClient } from "@/lib/supabase/server";
-import { getArtist, initials, topKeys } from "@/lib/artists";
+import { findArtistProfile, getArtist, initials, topKeys } from "@/lib/artists";
 import { getT } from "@/lib/i18n/server";
 import { setlistFromArtist } from "@/app/(app)/setlists/actions";
 
@@ -38,6 +38,9 @@ export default async function ArtistPage({
   const { t } = await getT();
   const a = await getArtist(slug);
   if (!a) notFound();
+  // A real artist profile exists for this name → that's the artist's page.
+  const profile = await findArtistProfile(a.name);
+  if (profile) redirect(`/org/${profile.slug}`);
   const supabase = await createClient();
   const {
     data: { user },

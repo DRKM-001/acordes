@@ -65,7 +65,7 @@ export function SongForm({
     formData: FormData,
   ) => Promise<SongActionState>;
   /** Groups this user belongs to (non-personal). */
-  orgs?: { id: string; name: string }[];
+  orgs?: { id: string; name: string; kind?: "group" | "artist" }[];
   defaultOrgId?: string | null;
   song?: Partial<Song>;
   heading: string;
@@ -81,7 +81,21 @@ export function SongForm({
   const [content, setContent] = useState(song?.content ?? "");
   const [mode, setMode] = useState<"write" | "preview">("write");
   const [title, setTitle] = useState(song?.title ?? "");
-  const [artist, setArtist] = useState(song?.artist ?? "");
+  const [orgId, setOrgId] = useState(
+    song ? (song.org_id ?? "") : (defaultOrgId ?? ""),
+  );
+  const orgKind = (id: string) => orgs.find((o) => o.id === id)?.kind;
+  const defaultArtistOrg =
+    !song && orgKind(defaultOrgId ?? "") === "artist"
+      ? orgs.find((o) => o.id === defaultOrgId)
+      : null;
+  const [artist, setArtist] = useState(
+    song?.artist ?? defaultArtistOrg?.name ?? "",
+  );
+  // New songs under an artist profile start members-only; groups and personal songs start public.
+  const [isPublic, setIsPublic] = useState(
+    song?.is_public ?? !defaultArtistOrg,
+  );
   const [key, setKey] = useState(song?.key ?? "");
   const [capo, setCapo] = useState(String(song?.capo ?? 0));
   const [tempo, setTempo] = useState(
@@ -264,7 +278,16 @@ export function SongForm({
               <select
                 id="org_id"
                 name="org_id"
-                defaultValue={song ? (song.org_id ?? "") : (defaultOrgId ?? "")}
+                value={orgId}
+                onChange={(e) => {
+                  const id = e.target.value;
+                  setOrgId(id);
+                  const o = orgs.find((x) => x.id === id);
+                  if (!song && o?.kind === "artist") {
+                    setIsPublic(false);
+                    if (!artist.trim()) setArtist(o.name);
+                  }
+                }}
                 className="h-8 w-full rounded-md border bg-background px-2 text-sm"
               >
                 <option value="">{t("editor.orgNone")}</option>
@@ -284,7 +307,8 @@ export function SongForm({
               type="checkbox"
               name="is_public"
               value="on"
-              defaultChecked={song?.is_public ?? true}
+              checked={isPublic}
+              onChange={(e) => setIsPublic(e.target.checked)}
               className="size-3.5 accent-foreground"
             />
             {t("editor.visible")}

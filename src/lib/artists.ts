@@ -81,3 +81,16 @@ export function topKeys(songs: ArtistSong[], n = 4) {
     .slice(0, n)
     .map(([k]) => k);
 }
+
+/** The artist profile (an org of kind "artist") whose name matches this artist text, if any. */
+export async function findArtistProfile(name: string | null | undefined) {
+  if (!name?.trim()) return null;
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("organizations")
+    .select("slug, name")
+    .eq("kind", "artist")
+    .returns<{ slug: string; name: string }[]>();
+  const want = artistSlug(name);
+  return (data ?? []).find((o) => artistSlug(o.name) === want) ?? null;
+}

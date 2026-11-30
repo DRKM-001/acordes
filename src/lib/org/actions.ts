@@ -49,9 +49,16 @@ export async function createOrg(formData: FormData) {
       : error.message;
     redirect(`/org/new?error=${encodeURIComponent(msg)}`);
   }
-  await remember((data as { slug: string }).slug);
+  const created = data as { id?: string; slug: string };
+  if (formData.get("kind") === "artist") {
+    await supabase
+      .from("organizations")
+      .update({ kind: "artist" })
+      .eq("slug", created.slug);
+  }
+  await remember(created.slug);
   revalidatePath("/", "layout");
-  redirect(`/org/${(data as { slug: string }).slug}`);
+  redirect(`/org/${created.slug}`);
 }
 
 export async function renameOrg(orgId: string, rawName: string) {

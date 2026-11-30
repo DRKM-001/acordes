@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { BackLink } from "@/components/back-link";
 import { getT } from "@/lib/i18n/server";
+import { findArtistProfile } from "@/lib/artists";
 import type { Metadata } from "next";
 import { Container } from "@/components/container";
 import { createClient } from "@/lib/supabase/server";
@@ -87,6 +88,7 @@ export default async function SongPage({ params }: PageProps<"/songs/[id]">) {
 
   const pref = (await getSongPrefs([song.id])).get(song.id) ?? null;
   const { t } = await getT();
+  const profile = await findArtistProfile(song.artist);
   const {
     data: { user: me },
   } = await supabase.auth.getUser();
@@ -102,6 +104,7 @@ export default async function SongPage({ params }: PageProps<"/songs/[id]">) {
         <ChordSheet
           title={song.title}
           artist={song.artist}
+          artistHref={profile ? `/org/${profile.slug}` : undefined}
           tags={song.tags}
           content={song.content}
           songKey={song.key}

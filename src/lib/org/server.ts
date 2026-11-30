@@ -16,7 +16,7 @@ export async function getMyOrgs(): Promise<OrgWithRole[]> {
   const { data } = await supabase
     .from("org_members")
     .select(
-      "role, organizations(id, slug, name, avatar_url, is_personal, created_by, created_at, updated_at)",
+      "role, organizations(id, slug, name, avatar_url, is_personal, kind, created_by, created_at, updated_at)",
     )
     .eq("user_id", user.id)
     .returns<{ role: OrgRole; organizations: Organization | null }[]>();

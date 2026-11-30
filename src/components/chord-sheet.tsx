@@ -82,6 +82,7 @@ export function ChordSheet({
   savedPref,
   perform = false,
   columns = false,
+  artistHref,
 }: {
   title: string;
   artist: string | null;
@@ -105,6 +106,8 @@ export function ChordSheet({
   savedPref?: { key: string | null; capo: number | null } | null;
   /** Performance view: screen-sized text, controls that fade with the play bar. */
   perform?: boolean;
+  /** Where the artist name links (an artist profile when one exists). */
+  artistHref?: string;
   /** Flow sections into two columns on wide screens (set/event play, not autoscroll). */
   columns?: boolean;
 }) {
@@ -207,7 +210,7 @@ export function ChordSheet({
               <p className="text-sm text-muted-foreground">{artist}</p>
             ) : (
               <Link
-                href={`/artists/${artistSlug(artist)}`}
+                href={artistHref ?? `/artists/${artistSlug(artist)}`}
                 className="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
               >
                 {artist}

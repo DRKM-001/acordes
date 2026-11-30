@@ -26,7 +26,7 @@ export default async function EditSongPage({
   const all = await getMyOrgs();
   const orgs = all
     .filter((o) => !o.is_personal)
-    .map((o) => ({ id: o.id, name: o.name }));
+    .map((o) => ({ id: o.id, name: o.name, kind: o.kind }));
   const update = updateSong.bind(null, id);
   const remove = deleteSong.bind(null, id);
 
