@@ -7,7 +7,9 @@ import { getCurrentOrg } from "@/lib/org/server";
 
 export async function createSetlist(formData: FormData) {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
   if (!user) redirect("/login?next=/setlists/new");
 
   const name = String(formData.get("name") ?? "").trim();
@@ -23,15 +25,19 @@ export async function createSetlist(formData: FormData) {
     .insert({ name, event_date, notes, created_by: user.id, org_id: org.id })
     .select("id")
     .single();
-  if (error) redirect(`/setlists/new?error=${encodeURIComponent(error.message)}`);
+  if (error)
+    redirect(`/setlists/new?error=${encodeURIComponent(error.message)}`);
 
   revalidatePath("/setlists");
   redirect(`/setlists/${data.id}`);
 }
 
 export async function addSongToSetlist(setlistId: string, formData: FormData) {
+  return addSongIdToSetlist(setlistId, String(formData.get("song_id") ?? ""));
+}
+
+export async function addSongIdToSetlist(setlistId: string, songId: string) {
   const supabase = await createClient();
-  const songId = String(formData.get("song_id") ?? "");
   if (!songId) return;
 
   const { data: existing } = await supabase
@@ -42,13 +48,19 @@ export async function addSongToSetlist(setlistId: string, formData: FormData) {
     .limit(1);
   const position = (existing?.[0]?.position ?? -1) + 1;
 
-  await supabase.from("setlist_songs").insert({ setlist_id: setlistId, song_id: songId, position });
+  await supabase
+    .from("setlist_songs")
+    .insert({ setlist_id: setlistId, song_id: songId, position });
   revalidatePath(`/setlists/${setlistId}`);
 }
 
 export async function removeSongFromSetlist(setlistId: string, songId: string) {
   const supabase = await createClient();
-  await supabase.from("setlist_songs").delete().eq("setlist_id", setlistId).eq("song_id", songId);
+  await supabase
+    .from("setlist_songs")
+    .delete()
+    .eq("setlist_id", setlistId)
+    .eq("song_id", songId);
   revalidatePath(`/setlists/${setlistId}`);
 }
 
@@ -60,7 +72,25 @@ export async function deleteSetlist(id: string) {
   redirect("/manage/setlists");
 }
 
-const KEYS = ["C","C#","Db","D","D#","Eb","E","F","F#","Gb","G","G#","Ab","A","A#","Bb","B"];
+const KEYS = [
+  "C",
+  "C#",
+  "Db",
+  "D",
+  "D#",
+  "Eb",
+  "E",
+  "F",
+  "F#",
+  "Gb",
+  "G",
+  "G#",
+  "Ab",
+  "A",
+  "A#",
+  "Bb",
+  "B",
+];
 function cleanKey(v: unknown): string | null {
   const s = String(v ?? "").trim();
   if (!s) return null;
@@ -70,36 +100,60 @@ function cleanKey(v: unknown): string | null {
 }
 
 /** Set one song's key within a set list (null = use the song's own key). */
-export async function setSongKeyInSetlist(setlistId: string, songId: string, formData: FormData) {
+export async function setSongKeyInSetlist(
+  setlistId: string,
+  songId: string,
+  formData: FormData,
+) {
   const supabase = await createClient();
   const key_override = cleanKey(formData.get("key"));
-  await supabase.from("setlist_songs").update({ key_override }).eq("setlist_id", setlistId).eq("song_id", songId);
+  await supabase
+    .from("setlist_songs")
+    .update({ key_override })
+    .eq("setlist_id", setlistId)
+    .eq("song_id", songId);
   revalidatePath(`/setlists/${setlistId}`);
 }
 
 /** Set every song in the set list to the same key (null = reset all to original). */
-export async function setAllKeysInSetlist(setlistId: string, formData: FormData) {
+export async function setAllKeysInSetlist(
+  setlistId: string,
+  formData: FormData,
+) {
   const supabase = await createClient();
   const key_override = cleanKey(formData.get("key"));
-  await supabase.from("setlist_songs").update({ key_override }).eq("setlist_id", setlistId);
+  await supabase
+    .from("setlist_songs")
+    .update({ key_override })
+    .eq("setlist_id", setlistId);
   revalidatePath(`/setlists/${setlistId}`);
 }
 
 /** Link sharing: anyone with the URL can view/play (no sign-in). */
 export async function setSetlistPublic(setlistId: string, isPublic: boolean) {
   const supabase = await createClient();
-  await supabase.from("setlists").update({ is_public: isPublic }).eq("id", setlistId);
+  await supabase
+    .from("setlists")
+    .update({ is_public: isPublic })
+    .eq("id", setlistId);
   revalidatePath(`/setlists/${setlistId}`);
   revalidatePath("/setlists");
 }
 
 /** Persist a new order (ids = song ids in their new sequence). */
-export async function reorderSetlist(setlistId: string, orderedSongIds: string[]) {
+export async function reorderSetlist(
+  setlistId: string,
+  orderedSongIds: string[],
+) {
   const supabase = await createClient();
   await Promise.all(
     orderedSongIds.map((songId, pos) =>
-      supabase.from("setlist_songs").update({ position: pos }).eq("setlist_id", setlistId).eq("song_id", songId)
-    )
+      supabase
+        .from("setlist_songs")
+        .update({ position: pos })
+        .eq("setlist_id", setlistId)
+        .eq("song_id", songId),
+    ),
   );
   revalidatePath(`/setlists/${setlistId}`);
 }

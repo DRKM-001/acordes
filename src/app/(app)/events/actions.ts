@@ -109,30 +109,32 @@ async function nextPosition(eventId: string) {
 }
 
 export async function addSetlistToEvent(eventId: string, formData: FormData) {
-  const setlistId = String(formData.get("setlist_id") ?? "");
+  return addSetlistIdToEvent(eventId, String(formData.get("setlist_id") ?? ""));
+}
+
+export async function addSetlistIdToEvent(eventId: string, setlistId: string) {
   if (!setlistId) return;
   const supabase = await createClient();
-  await supabase
-    .from("event_items")
-    .insert({
-      event_id: eventId,
-      setlist_id: setlistId,
-      position: await nextPosition(eventId),
-    });
+  await supabase.from("event_items").insert({
+    event_id: eventId,
+    setlist_id: setlistId,
+    position: await nextPosition(eventId),
+  });
   revalidatePath(`/events/${eventId}`);
 }
 
 export async function addSongToEvent(eventId: string, formData: FormData) {
-  const songId = String(formData.get("song_id") ?? "");
+  return addSongIdToEvent(eventId, String(formData.get("song_id") ?? ""));
+}
+
+export async function addSongIdToEvent(eventId: string, songId: string) {
   if (!songId) return;
   const supabase = await createClient();
-  await supabase
-    .from("event_items")
-    .insert({
-      event_id: eventId,
-      song_id: songId,
-      position: await nextPosition(eventId),
-    });
+  await supabase.from("event_items").insert({
+    event_id: eventId,
+    song_id: songId,
+    position: await nextPosition(eventId),
+  });
   revalidatePath(`/events/${eventId}`);
 }
 
@@ -184,6 +186,10 @@ export async function setEventItemKey(
 /** Persist a new program order (ids = event_items ids). */
 export async function reorderEvent(eventId: string, orderedItemIds: string[]) {
   const supabase = await createClient();
-  await Promise.all(orderedItemIds.map((id, pos) => supabase.from("event_items").update({ position: pos }).eq("id", id)));
+  await Promise.all(
+    orderedItemIds.map((id, pos) =>
+      supabase.from("event_items").update({ position: pos }).eq("id", id),
+    ),
+  );
   revalidatePath(`/events/${eventId}`);
 }

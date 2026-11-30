@@ -19,11 +19,12 @@ import { ShareButton } from "@/components/share-button";
 import { LinkSharing } from "@/components/link-sharing";
 import { WarmPages } from "@/components/warm-setlist";
 import { SortableRows } from "@/components/sortable-rows";
+import { SongPicker } from "@/components/song-picker";
 import { KeySelect } from "@/components/key-select";
 import { EventFields } from "@/components/event-fields";
 import {
-  addSetlistToEvent,
-  addSongToEvent,
+  addSetlistIdToEvent,
+  addSongIdToEvent,
   deleteEvent,
   reorderEvent,
   removeEventItem,
@@ -132,9 +133,9 @@ export default async function EventPage({ params }: PageProps<"/events/[id]">) {
           .returns<{ id: string; name: string }[]>(),
         supabase
           .from("songs")
-          .select("id, title, artist")
+          .select("id, title, artist, key")
           .order("title")
-          .returns<Pick<Song, "id" | "title" | "artist">[]>(),
+          .returns<Pick<Song, "id" | "title" | "artist" | "key">[]>(),
       ])
     : [{ data: null }, { data: null }];
 
@@ -327,44 +328,18 @@ export default async function EventPage({ params }: PageProps<"/events/[id]">) {
 
         {canEdit && (
           <div className="grid gap-2 sm:grid-cols-2">
-            <form
-              action={addSetlistToEvent.bind(null, id)}
-              className="flex gap-2"
-            >
-              <select
-                name="setlist_id"
-                required
-                className="h-8 min-w-0 flex-1 rounded-md border bg-background px-2 font-mono text-xs"
-              >
-                <option value="">{t("events.addSetlist")}</option>
-                {(setlists ?? []).map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
-              <Button type="submit" size="sm" variant="outline">
-                {t("setlist.add")}
-              </Button>
-            </form>
-            <form action={addSongToEvent.bind(null, id)} className="flex gap-2">
-              <select
-                name="song_id"
-                required
-                className="h-8 min-w-0 flex-1 rounded-md border bg-background px-2 font-mono text-xs"
-              >
-                <option value="">{t("events.addSong")}</option>
-                {(songs ?? []).map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.title}
-                    {s.artist ? ` — ${s.artist}` : ""}
-                  </option>
-                ))}
-              </select>
-              <Button type="submit" size="sm" variant="outline">
-                {t("setlist.add")}
-              </Button>
-            </form>
+            <SongPicker
+              items={(setlists ?? []).map((s) => ({ id: s.id, title: s.name }))}
+              onPick={addSetlistIdToEvent.bind(null, id)}
+              placeholder={t("events.addSetlist")}
+              emptyText={t("picker.noMatch")}
+            />
+            <SongPicker
+              items={songs ?? []}
+              onPick={addSongIdToEvent.bind(null, id)}
+              placeholder={t("events.addSong")}
+              emptyText={t("picker.noMatch")}
+            />
           </div>
         )}
 

@@ -1,14 +1,14 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import { X, Trash2, Plus, Play, Building2, FileDown } from "lucide-react";
+import { X, Trash2, Play, Building2, FileDown } from "lucide-react";
 import { Container } from "@/components/container";
 import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/components/ui/button";
 import { ConfirmSubmit } from "@/components/confirm-submit";
 import { ShareButton } from "@/components/share-button";
 import {
-  addSongToSetlist,
+  addSongIdToSetlist,
   removeSongFromSetlist,
   deleteSetlist,
   setSongKeyInSetlist,
@@ -19,6 +19,7 @@ import {
 import { LinkSharing } from "@/components/link-sharing";
 import { WarmPages } from "@/components/warm-setlist";
 import { SortableRows } from "@/components/sortable-rows";
+import { SongPicker } from "@/components/song-picker";
 import { KeySelect } from "@/components/key-select";
 import type { Setlist, SetlistSong, Song } from "@/lib/types";
 import { getT } from "@/lib/i18n/server";
@@ -125,13 +126,12 @@ export default async function SetlistPage({
   const { data: allSongs } = isOwner
     ? await supabase
         .from("songs")
-        .select("id, title, artist")
+        .select("id, title, artist, key")
         .order("title")
-        .returns<Pick<Song, "id" | "title" | "artist">[]>()
+        .returns<Pick<Song, "id" | "title" | "artist" | "key">[]>()
     : { data: null };
   const addable = (allSongs ?? []).filter((s) => !inList.has(s.id));
 
-  const add = addSongToSetlist.bind(null, id);
   const remove = deleteSetlist.bind(null, id);
   const setAll = setAllKeysInSetlist.bind(null, id);
   const isMinor = (k: string | null) => !!k && /m$/.test(k) && !/maj/.test(k);
@@ -313,30 +313,14 @@ export default async function SetlistPage({
         )}
 
         {isOwner && addable.length > 0 && (
-          <form
-            action={add}
-            className="flex items-center gap-2 border-t pt-4 font-mono text-[13px]"
-          >
-            <Plus className="size-4 text-muted-foreground" />
-            <select
-              name="song_id"
-              className="h-8 min-w-0 flex-1 rounded-md border border-input bg-background px-2 text-[13px]"
-              defaultValue=""
-            >
-              <option value="" disabled>
-                {t("setlist.addSong")}
-              </option>
-              {addable.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.title}
-                  {s.artist ? ` — ${s.artist}` : ""}
-                </option>
-              ))}
-            </select>
-            <Button type="submit" size="sm" variant="outline">
-              {t("setlist.add")}
-            </Button>
-          </form>
+          <div className="border-t pt-4">
+            <SongPicker
+              items={addable}
+              onPick={addSongIdToSetlist.bind(null, id)}
+              placeholder={t("setlist.addSong")}
+              emptyText={t("picker.noMatch")}
+            />
+          </div>
         )}
       </div>
     </Container>
