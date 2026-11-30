@@ -60,7 +60,7 @@ export async function updateProfile(formData: FormData) {
     redirect(`/manage/settings?error=${encodeURIComponent(error.message)}`);
 
   revalidatePath("/", "layout");
-  redirect("/manage/settings?saved=1");
+  redirect(`/manage/settings?saved=${Date.now()}`);
 }
 
 export async function removeAvatar() {
@@ -81,5 +81,5 @@ export async function removeAvatar() {
     .update({ avatar_url: null })
     .eq("id", user.id);
   revalidatePath("/", "layout");
-  redirect("/manage/settings?saved=1");
+  redirect(`/manage/settings?saved=${Date.now()}`);
 }

@@ -9,13 +9,7 @@ import { BioField } from "@/components/bio-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { ProfileCard } from "@/components/profile-card";
 import { getT } from "@/lib/i18n/server";
 
 export const metadata = { title: "Settings" };
@@ -25,7 +19,8 @@ export default async function SettingsPage({
 }: PageProps<"/manage/settings">) {
   const sp = await searchParams;
   const error = typeof sp.error === "string" ? sp.error : null;
-  const saved = sp.saved === "1";
+  // ?saved=<timestamp>: each save gets a new value, so the card remounts into view mode.
+  const saved = typeof sp.saved === "string" ? sp.saved : null;
   const viewer = (await getViewer())!;
   const { t } = await getT();
 
@@ -41,12 +36,19 @@ export default async function SettingsPage({
         </p>
       </div>
 
-      <Card className="max-w-xl">
-        <CardHeader>
-          <CardTitle>{t("settings.profile")}</CardTitle>
-          <CardDescription>{t("settings.profileDesc")}</CardDescription>
-        </CardHeader>
-        <CardContent>
+      {saved && !error && (
+        <SavedFlash key={saved} message={t("settings.savedShort")} />
+      )}
+      {/* key: each save remounts the card into view mode; an error keeps the form open */}
+      <ProfileCard
+        key={error ? `err-${error}` : (saved ?? "view")}
+        viewer={viewer}
+        editLabel={t("settings.edit")}
+        cancelLabel={t("settings.cancel")}
+        emptyBio={t("settings.noBio")}
+        defaultEditing={!!error}
+      >
+        <div>
           <form action={updateProfile} className="space-y-5">
             <AvatarPicker viewer={viewer} />
 
@@ -72,9 +74,6 @@ export default async function SettingsPage({
             </div>
 
             {error && <p className="text-sm text-destructive">{error}</p>}
-            {saved && !error && (
-              <SavedFlash message={t("settings.savedShort")} />
-            )}
 
             <SubmitButton pendingLabel={t("common.saving")}>
               {t("settings.save")}
@@ -92,8 +91,8 @@ export default async function SettingsPage({
               </Button>
             </form>
           )}
-        </CardContent>
-      </Card>
+        </div>
+      </ProfileCard>
     </Container>
   );
 }
