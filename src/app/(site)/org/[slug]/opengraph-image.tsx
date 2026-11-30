@@ -14,9 +14,9 @@ export default async function Image({
   const supabase = await createClient();
   const { data: o } = await supabase
     .from("organizations")
-    .select("id, name")
+    .select("id, name, description")
     .eq("slug", slug)
-    .maybeSingle<{ id: string; name: string }>();
+    .maybeSingle<{ id: string; name: string; description: string | null }>();
   if (!o) return ogCard({ kicker: "acordes", title: "acordes" });
   const { data: count } = await supabase.rpc("org_member_count", {
     p_org: o.id,
@@ -27,7 +27,10 @@ export default async function Image({
     title: o.name,
     lines: [
       { text: `${n} ${n === 1 ? "miembro" : "miembros"}`, muted: true },
-      { text: "Acordes, listas y eventos del grupo", muted: true },
+      {
+        text: o.description ?? "Acordes, listas y eventos del grupo",
+        muted: true,
+      },
     ],
   });
 }

@@ -208,13 +208,11 @@ export async function setOrgImage(
   )
     return;
   const path = `org-${orgId}/image.jpg`;
-  const { error } = await supabase.storage
-    .from("avatars")
-    .upload(path, file, {
-      upsert: true,
-      contentType: file.type,
-      cacheControl: "3600",
-    });
+  const { error } = await supabase.storage.from("avatars").upload(path, file, {
+    upsert: true,
+    contentType: file.type,
+    cacheControl: "3600",
+  });
   if (error) throw new Error(`Could not upload image: ${error.message}`);
   const { data: pub } = supabase.storage.from("avatars").getPublicUrl(path);
   await supabase
@@ -234,4 +232,71 @@ export async function removeOrgImage(orgId: string, slug: string) {
     .eq("id", orgId);
   revalidatePath("/", "layout");
   revalidatePath(`/org/${slug}`);
+}
+
+export type OrgEditState = { error?: string } | null;
+
+const SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{1,38}[a-z0-9])?$/;
+const RESERVED = new Set(["new", "join", "settings", "admin"]);
+
+/** Edit name, address and description. A changed address leaves the old one forwarding here. */
+export async function updateOrg(
+  orgId: string,
+  oldSlug: string,
+  _prev: OrgEditState,
+  formData: FormData,
+): Promise<OrgEditState> {
+  const supabase = await createClient();
+  const name = String(formData.get("name") ?? "")
+    .trim()
+    .slice(0, 60);
+  const slug = String(formData.get("slug") ?? "")
+    .trim()
+    .toLowerCase();
+  const description =
+    String(formData.get("description") ?? "")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 200) || null;
+  if (!name) return { error: "name" };
+  if (!SLUG_RE.test(slug) || RESERVED.has(slug)) return { error: "slugFormat" };
+
+  if (slug !== oldSlug) {
+    const [{ data: taken }, { data: alias }] = await Promise.all([
+      supabase
+        .from("organizations")
+        .select("id")
+        .eq("slug", slug)
+        .maybeSingle(),
+      supabase
+        .from("org_slug_aliases")
+        .select("org_id")
+        .eq("slug", slug)
+        .maybeSingle(),
+    ]);
+    if ((taken && taken.id !== orgId) || (alias && alias.org_id !== orgId))
+      return { error: "slugTaken" };
+  }
+
+  const { error } = await supabase
+    .from("organizations")
+    .update({ name, slug, description })
+    .eq("id", orgId);
+  if (error) return { error: error.code === "23505" ? "slugTaken" : "generic" };
+
+  if (slug !== oldSlug) {
+    await supabase.from("org_slug_aliases").delete().eq("slug", slug);
+    await supabase
+      .from("org_slug_aliases")
+      .upsert({ slug: oldSlug, org_id: orgId });
+    const jar = await cookies();
+    if (jar.get(ORG_COOKIE)?.value === oldSlug)
+      jar.set(ORG_COOKIE, slug, {
+        path: "/",
+        maxAge: 60 * 60 * 24 * 365,
+        sameSite: "lax",
+      });
+  }
+  revalidatePath("/", "layout");
+  redirect(`/org/${slug}`);
 }

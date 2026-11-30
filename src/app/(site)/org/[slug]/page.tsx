@@ -1,4 +1,4 @@
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getTz } from "@/lib/tz-server";
 import { partsInTz } from "@/lib/tz";
 import Link from "next/link";
@@ -22,7 +22,6 @@ import { formatWhen } from "@/lib/events";
 import { isoHoursAgo, timeAgo } from "@/lib/time";
 import { OrgAvatarPicker } from "@/components/org-avatar-picker";
 import { Badge } from "@/components/ui/badge";
-import { InlineRename } from "@/components/inline-rename";
 import { OrgMenu } from "@/components/org-menu";
 import { createClient } from "@/lib/supabase/server";
 import { getMyOrgs, isAdmin } from "@/lib/org/server";
@@ -31,7 +30,7 @@ import {
   deleteOrg,
   leaveOrg,
   removeMember,
-  renameOrg,
+  updateOrg,
   setOrgImage,
   removeOrgImage,
   inviteByEmail,
@@ -47,14 +46,16 @@ export async function generateMetadata({ params }: PageProps<"/org/[slug]">) {
   const supabase = await createClient();
   const { data: o } = await supabase
     .from("organizations")
-    .select("id, name")
+    .select("id, name, description")
     .eq("slug", slug)
-    .maybeSingle<{ id: string; name: string }>();
+    .maybeSingle<{ id: string; name: string; description: string | null }>();
   if (!o) return { title: "Organization" };
   const { data: count } = await supabase.rpc("org_member_count", {
     p_org: o.id,
   });
-  const description = `${o.name} en acordes · ${count ?? 0} ${count === 1 ? "miembro" : "miembros"}. Acordes, listas y eventos del grupo.`;
+  const description =
+    o.description ??
+    `${o.name} en acordes · ${count ?? 0} ${count === 1 ? "miembro" : "miembros"}. Acordes, listas y eventos del grupo.`;
   return {
     title: o.name,
     description,
@@ -93,8 +94,32 @@ export default async function OrgPage({
   const inviteMsg = typeof sp.m === "string" ? sp.m : "";
   const orgs = await getMyOrgs();
   const org = orgs.find((o) => o.slug === slug);
-  if (!org) return <PublicOrg slug={slug} />;
+  if (!org) {
+    const supabase = await createClient();
+    const { data: exists } = await supabase
+      .from("organizations")
+      .select("id")
+      .eq("slug", slug)
+      .maybeSingle();
+    if (!exists) {
+      const { data: alias } = await supabase
+        .from("org_slug_aliases")
+        .select("organizations(slug)")
+        .eq("slug", slug)
+        .maybeSingle<{ organizations: { slug: string } | null }>();
+      if (alias?.organizations?.slug)
+        redirect(`/org/${alias.organizations.slug}`);
+    }
+    return <PublicOrg slug={slug} />;
+  }
   const admin = isAdmin(org.role);
+  const { data: orgInfo } = await (
+    await createClient()
+  )
+    .from("organizations")
+    .select("description")
+    .eq("id", org.id)
+    .maybeSingle<{ description: string | null }>();
   const { t, locale } = await getT();
   const tz = await getTz();
   const emailEnabled = !!process.env.RESEND_API_KEY;
@@ -328,16 +353,13 @@ export default async function OrgPage({
             <p className="font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
               {t("orgPage.kicker")}
             </p>
-            {admin && !org.is_personal ? (
-              <InlineRename
-                name={org.name}
-                save={renameOrg.bind(null, org.id)}
-                className="flex items-center text-2xl font-semibold tracking-tight"
-              />
-            ) : (
-              <h1 className="truncate text-2xl font-semibold tracking-tight">
-                {org.name}
-              </h1>
+            <h1 className="truncate text-2xl font-semibold tracking-tight">
+              {org.name}
+            </h1>
+            {orgInfo?.description && (
+              <p className="mt-1 text-sm text-muted-foreground">
+                {orgInfo.description}
+              </p>
             )}
             <p className="mt-0.5 flex flex-wrap items-center gap-x-2 font-mono text-xs text-muted-foreground">
               <span className="inline-flex items-center gap-1">
@@ -364,6 +386,18 @@ export default async function OrgPage({
             <OrgMenu
               canLeave={!(org.role === "owner" && owners <= 1)}
               canDelete={org.role === "owner"}
+              edit={
+                admin
+                  ? {
+                      org: {
+                        name: org.name,
+                        slug: org.slug,
+                        description: orgInfo?.description ?? null,
+                      },
+                      action: updateOrg.bind(null, org.id, org.slug),
+                    }
+                  : undefined
+              }
               leave={leaveOrg.bind(null, org.id)}
               remove={deleteOrg.bind(null, org.id)}
             />
@@ -548,14 +582,12 @@ export default async function OrgPage({
                           {e.starts_at
                             ? new Intl.DateTimeFormat(
                                 locale === "es" ? "es-MX" : "en-US",
-                                { month: "short" },
+                                { month: "short", timeZone: tz },
                               ).format(new Date(e.starts_at))
                             : "—"}
                         </span>
                         <span className="text-base font-semibold">
-                          {e.starts_at
-                            ? new Date(e.starts_at).getUTCDate()
-                            : ""}
+                          {e.starts_at ? partsInTz(e.starts_at, tz).day : ""}
                         </span>
                       </span>
                       <span className="min-w-0 flex-1">
@@ -673,7 +705,7 @@ async function PublicOrg({ slug }: { slug: string }) {
   const supabase = await createClient();
   const { data: o } = await supabase
     .from("organizations")
-    .select("id, name, avatar_url, is_personal")
+    .select("id, name, avatar_url, is_personal, description")
     .eq("slug", slug)
     .maybeSingle<{
       id: string;
