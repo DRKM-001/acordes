@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { GoogleTagManager } from "@next/third-parties/google";
 import { SwRegister } from "@/components/sw-register";
+import { TzCookie } from "@/components/tz-cookie";
 import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { ThemeProvider } from "@/components/theme-provider";
@@ -43,7 +44,14 @@ export const metadata: Metadata = {
     siteName: "acordes",
     title: "acordes",
     description: "Song chords & set lists, in one place.",
-    images: [{ url: "/brand/social/og-dark.png", width: 1200, height: 630, alt: "acordes" }],
+    images: [
+      {
+        url: "/brand/social/og-dark.png",
+        width: 1200,
+        height: 630,
+        alt: "acordes",
+      },
+    ],
   },
   twitter: {
     card: "summary_large_image",
@@ -114,7 +122,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         />
         <ThemeProvider attribute="class" defaultTheme="system" enableSystem>
           <SwRegister />
-        <LocaleProvider locale={locale}>{children}</LocaleProvider>
+          <TzCookie />
+          <LocaleProvider locale={locale}>{children}</LocaleProvider>
         </ThemeProvider>
       </body>
     </html>

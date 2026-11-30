@@ -1,4 +1,6 @@
 import { notFound } from "next/navigation";
+import { getTz } from "@/lib/tz-server";
+import { partsInTz } from "@/lib/tz";
 import Link from "next/link";
 import {
   Link2,
@@ -66,6 +68,7 @@ export default async function OrgPage({
   if (!org) notFound();
   const admin = isAdmin(org.role);
   const { t, locale } = await getT();
+  const tz = await getTz();
   const emailEnabled = !!process.env.RESEND_API_KEY;
   const supabase = await createClient();
   const {
@@ -530,7 +533,7 @@ export default async function OrgPage({
                           {e.name}
                         </span>
                         <span className="block truncate font-mono text-[11px] text-muted-foreground">
-                          {[formatWhen(e.starts_at, locale), e.place]
+                          {[formatWhen(e.starts_at, locale, tz), e.place]
                             .filter(Boolean)
                             .join(" · ")}
                         </span>

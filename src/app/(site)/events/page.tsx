@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getTz } from "@/lib/tz-server";
 import { Plus, CalendarDays, MapPin, ListMusic } from "lucide-react";
 import { OrgChip } from "@/components/org-chip";
 import { Container } from "@/components/container";
@@ -17,6 +18,7 @@ type Row = Event & { event_items: { id: string }[] };
 
 export default async function EventsPage() {
   const { t, locale } = await getT();
+  const tz = await getTz();
   const supabase = await createClient();
   const {
     data: { user },
@@ -56,7 +58,7 @@ export default async function EventsPage() {
               {e.starts_at && (
                 <span className="inline-flex items-center gap-1 tabular-nums">
                   <CalendarDays className="size-3" />{" "}
-                  {formatWhen(e.starts_at, locale)}
+                  {formatWhen(e.starts_at, locale, tz)}
                 </span>
               )}
               {e.place && (

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getTz } from "@/lib/tz-server";
 import { Plus, CalendarDays, ListMusic, Clock3 } from "lucide-react";
 import { OrgChip } from "@/components/org-chip";
 import { Container } from "@/components/container";
@@ -31,6 +32,7 @@ export default async function SetlistsPage({
   const sp = await searchParams;
   const join = typeof sp.join === "string" ? sp.join : null;
   const { t, locale } = await getT();
+  const tz = await getTz();
   const supabase = await createClient();
   const {
     data: { user },
@@ -204,6 +206,7 @@ export default async function SetlistsPage({
                                 {formatWhen(
                                   nextEvent.get(s.id)!.starts_at,
                                   locale,
+                                  tz,
                                 )}
                               </span>
                             )}

@@ -4,6 +4,7 @@ import { createEvent } from "@/app/(app)/events/actions";
 import { getT } from "@/lib/i18n/server";
 import { getCurrentOrg } from "@/lib/org/server";
 import { EventFields } from "@/components/event-fields";
+import { OrgChip } from "@/components/org-chip";
 
 export const metadata = { title: "New event" };
 
@@ -21,16 +22,14 @@ export default async function NewEventPage({
           <h1 className="text-2xl font-semibold tracking-tight">
             {t("eventNew.title")}
           </h1>
-          {org && (
-            <p className="font-mono text-xs text-muted-foreground">
-              {org.name}
-            </p>
-          )}
+          {org && !org.is_personal && <OrgChip org={org} />}
         </div>
         <form action={createEvent} className="space-y-4">
           <EventFields />
           {error && <p className="text-sm text-destructive">{error}</p>}
-          <Button type="submit">{t("eventNew.create")}</Button>
+          <Button type="submit" className="h-10 w-full sm:h-9 sm:w-auto">
+            {t("eventNew.create")}
+          </Button>
         </form>
       </div>
     </Container>

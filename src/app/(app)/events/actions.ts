@@ -1,5 +1,8 @@
 "use server";
 
+import { validTz, zonedToUtc } from "@/lib/tz";
+import { getTz } from "@/lib/tz-server";
+
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
@@ -32,19 +35,21 @@ function cleanKey(v: unknown): string | null {
   return m[1] + m[2];
 }
 
-function readFields(formData: FormData) {
+function readFields(formData: FormData, fallbackTz: string) {
   const name = String(formData.get("name") ?? "")
     .trim()
     .slice(0, 120);
   const date = String(formData.get("date") ?? "").trim();
   const time = String(formData.get("time") ?? "").trim();
-  const tz = String(formData.get("tz") ?? "").trim(); // minutes offset from the browser
+  // The browser sends its IANA zone; the wall time is converted in that zone (DST-safe).
+  const tz = validTz(String(formData.get("tzname") ?? "").trim() || fallbackTz);
   let starts_at: string | null = null;
-  if (date) {
-    const local = new Date(`${date}T${time || "00:00"}:00`);
-    const off = Number.isFinite(Number(tz)) ? Number(tz) : 0;
-    // local wall time → UTC using the client's offset (server runs in UTC)
-    starts_at = new Date(local.getTime() + off * 60_000).toISOString();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+    starts_at = zonedToUtc(
+      date,
+      /^\d{2}:\d{2}$/.test(time) ? time : "00:00",
+      tz,
+    );
   }
   const place =
     String(formData.get("place") ?? "")
@@ -62,7 +67,7 @@ export async function createEvent(formData: FormData) {
   if (!user) redirect("/login?next=/events/new");
   const org = await getCurrentOrg();
   if (!org) redirect("/org/new?error=Create+or+join+an+organization+first");
-  const f = readFields(formData);
+  const f = readFields(formData, await getTz());
   if (!f.name) redirect("/events/new?error=Name+required");
   const { data, error } = await supabase
     .from("events")
@@ -76,7 +81,7 @@ export async function createEvent(formData: FormData) {
 
 export async function updateEvent(id: string, formData: FormData) {
   const supabase = await createClient();
-  const f = readFields(formData);
+  const f = readFields(formData, await getTz());
   if (!f.name) return;
   await supabase.from("events").update(f).eq("id", id);
   revalidatePath(`/events/${id}`);

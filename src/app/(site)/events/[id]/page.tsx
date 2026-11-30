@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { getTz } from "@/lib/tz-server";
+import { partsInTz } from "@/lib/tz";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import {
@@ -83,6 +85,7 @@ export async function generateMetadata({
 export default async function EventPage({ params }: PageProps<"/events/[id]">) {
   const { id } = await params;
   const { t, locale } = await getT();
+  const tz = await getTz();
   const supabase = await createClient();
   const [
     { data: event },
@@ -146,7 +149,6 @@ export default async function EventPage({ params }: PageProps<"/events/[id]">) {
     0,
   );
   const isMinor = (k: string | null) => !!k && /m$/.test(k) && !/maj/.test(k);
-  const d = event.starts_at ? new Date(event.starts_at) : null;
 
   const warm = Array.from(
     { length: songCount },
@@ -220,7 +222,7 @@ export default async function EventPage({ params }: PageProps<"/events/[id]">) {
             {event.starts_at && (
               <span className="inline-flex items-center gap-1 tabular-nums">
                 <CalendarDays className="size-3" />{" "}
-                {formatWhen(event.starts_at, locale)}
+                {formatWhen(event.starts_at, locale, tz)}
               </span>
             )}
             {event.place && (
@@ -375,10 +377,13 @@ export default async function EventPage({ params }: PageProps<"/events/[id]">) {
               <EventFields
                 defaults={{
                   name: event.name,
-                  date: d ? d.toISOString().slice(0, 10) : "",
+                  date: event.starts_at
+                    ? partsInTz(event.starts_at, tz).date
+                    : "",
                   time:
-                    d && (d.getUTCHours() || d.getUTCMinutes())
-                      ? d.toISOString().slice(11, 16)
+                    event.starts_at &&
+                    partsInTz(event.starts_at, tz).time !== "00:00"
+                      ? partsInTz(event.starts_at, tz).time
                       : "",
                   place: event.place,
                   notes: event.notes,

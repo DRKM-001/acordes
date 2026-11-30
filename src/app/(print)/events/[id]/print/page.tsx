@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { getTz } from "@/lib/tz-server";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { PrintSheet } from "@/components/print-sheet";
@@ -39,9 +40,10 @@ export default async function EventPrintPage({
   ]);
   if (!event) notFound();
   const { t, locale } = await getT();
+  const tz = await getTz();
   const base = process.env.NEXT_PUBLIC_SITE_URL ?? "https://acordes.io";
   const site = base.replace(/^https?:\/\//, "");
-  const when = formatWhen(event.starts_at, locale);
+  const when = formatWhen(event.starts_at, locale, tz);
 
   return (
     <Suspense>

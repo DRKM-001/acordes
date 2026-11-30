@@ -1,3 +1,4 @@
+import { DEFAULT_TZ, partsInTz } from "@/lib/tz";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Song } from "@/lib/types";
 
@@ -62,15 +63,18 @@ export async function loadProgram(
   return out;
 }
 
-export function formatWhen(iso: string | null, locale: string, tz?: string) {
+export function formatWhen(
+  iso: string | null,
+  locale: string,
+  tz: string = DEFAULT_TZ,
+) {
   if (!iso) return null;
-  const d = new Date(iso);
-  const hasTime = d.getUTCHours() !== 0 || d.getUTCMinutes() !== 0;
+  const hasTime = partsInTz(iso, tz).time !== "00:00";
   return new Intl.DateTimeFormat(locale === "es" ? "es-MX" : "en-US", {
     weekday: "short",
     month: "short",
     day: "numeric",
     ...(hasTime ? { hour: "numeric", minute: "2-digit" } : {}),
     timeZone: tz,
-  }).format(d);
+  }).format(new Date(iso));
 }

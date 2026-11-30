@@ -13,14 +13,16 @@ export async function updateSession(request: NextRequest) {
           return request.cookies.getAll();
         },
         setAll(cookiesToSet) {
-          cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
+          cookiesToSet.forEach(({ name, value }) =>
+            request.cookies.set(name, value),
+          );
           response = NextResponse.next({ request });
           cookiesToSet.forEach(({ name, value, options }) =>
-            response.cookies.set(name, value, options)
+            response.cookies.set(name, value, options),
           );
         },
       },
-    }
+    },
   );
 
   // Refreshes the auth token if needed. Do not remove.
@@ -32,7 +34,7 @@ export async function updateSession(request: NextRequest) {
   const needsAuth =
     path === "/songs/new" ||
     path.startsWith("/manage") ||
-    path.startsWith("/org") ||
+    path === "/org/new" ||
     path.startsWith("/join") ||
     path === "/setlists/new" ||
     path === "/events/new" ||
