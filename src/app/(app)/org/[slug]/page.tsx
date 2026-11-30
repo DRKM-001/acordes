@@ -34,7 +34,11 @@ type MemberRow = {
   user_id: string;
   role: OrgRole;
   created_at: string;
-  profiles: { display_name: string | null; avatar_url: string | null } | null;
+  profiles: {
+    display_name: string | null;
+    avatar_url: string | null;
+    bio?: string | null;
+  } | null;
 };
 
 export default async function OrgPage({
@@ -81,13 +85,14 @@ export default async function OrgPage({
   const { data: profiles } = ids.length
     ? await supabase
         .from("profiles")
-        .select("id, display_name, avatar_url")
+        .select("id, display_name, avatar_url, bio")
         .in("id", ids)
         .returns<
           {
             id: string;
             display_name: string | null;
             avatar_url: string | null;
+            bio: string | null;
           }[]
         >()
     : { data: [] };
@@ -354,8 +359,12 @@ export default async function OrgPage({
                         </span>
                       )}
                     </span>
-                    <span className="block font-mono text-[11px] text-muted-foreground">
-                      {t("orgPage.since")} {m.created_at.slice(0, 10)}
+                    <span className="block truncate text-xs text-muted-foreground">
+                      {m.profiles?.bio || (
+                        <span className="font-mono text-[11px]">
+                          {t("orgPage.since")} {m.created_at.slice(0, 10)}
+                        </span>
+                      )}
                     </span>
                   </span>
                   <Badge

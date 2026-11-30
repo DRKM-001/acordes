@@ -25,7 +25,9 @@ function parseSong(formData: FormData) {
     key: String(formData.get("key") ?? "").trim() || null,
     capo: num("capo") ?? 0,
     tempo: num("tempo"),
-    time_sig: /^\d{1,2}\/\d{1,2}$/.test(str("time_sig")) ? str("time_sig") : null,
+    time_sig: /^\d{1,2}\/\d{1,2}$/.test(str("time_sig"))
+      ? str("time_sig")
+      : null,
     tags,
     content: String(formData.get("content") ?? ""),
     scripture: String(formData.get("scripture") ?? "").trim() || null,
@@ -37,20 +39,38 @@ function parseSong(formData: FormData) {
     })(),
     notes: String(formData.get("notes") ?? "").trim() || null,
     is_public: formData.get("is_public") !== null,
+    org_id: str("org_id") || null,
   };
 }
 
 const norm = (s: string) => s.toLowerCase().replace(/\s+/g, " ").trim();
 
 /** Another song (visible to this user) with the same title, if any. */
-async function findDuplicate(supabase: Awaited<ReturnType<typeof createClient>>, title: string, excludeId?: string) {
-  const { data } = await supabase.from("songs").select("id, title").ilike("title", title.trim()).limit(5);
-  return (data ?? []).find((s) => s.id !== excludeId && norm(s.title) === norm(title)) ?? null;
+async function findDuplicate(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  title: string,
+  excludeId?: string,
+) {
+  const { data } = await supabase
+    .from("songs")
+    .select("id, title")
+    .ilike("title", title.trim())
+    .limit(5);
+  return (
+    (data ?? []).find(
+      (s) => s.id !== excludeId && norm(s.title) === norm(title),
+    ) ?? null
+  );
 }
 
-export async function createSong(_prev: SongActionState, formData: FormData): Promise<SongActionState> {
+export async function createSong(
+  _prev: SongActionState,
+  formData: FormData,
+): Promise<SongActionState> {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
   if (!user) redirect("/login?next=/songs/new");
 
   const song = parseSong(formData);
@@ -73,9 +93,15 @@ export async function createSong(_prev: SongActionState, formData: FormData): Pr
   redirect(`/songs/${data.id}`);
 }
 
-export async function updateSong(id: string, _prev: SongActionState, formData: FormData): Promise<SongActionState> {
+export async function updateSong(
+  id: string,
+  _prev: SongActionState,
+  formData: FormData,
+): Promise<SongActionState> {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
   if (!user) redirect(`/login?next=/songs/${id}/edit`);
 
   const song = parseSong(formData);

@@ -3,6 +3,7 @@ export type Viewer = {
   email: string | null;
   name: string;
   avatarUrl: string | null;
+  bio?: string | null;
 };
 
 export function initials(name: string) {

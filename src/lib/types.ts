@@ -14,6 +14,7 @@ export type Song = {
   notes: string | null;
   is_public: boolean;
   created_by: string | null;
+  org_id?: string | null;
   created_at: string;
   updated_at: string;
 };
@@ -74,6 +75,7 @@ export type Profile = {
   id: string;
   display_name: string | null;
   avatar_url: string | null;
+  bio: string | null;
   created_at: string;
   updated_at: string;
 };

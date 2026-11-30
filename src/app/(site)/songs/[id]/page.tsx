@@ -3,6 +3,9 @@ import type { Metadata } from "next";
 import { Container } from "@/components/container";
 import { createClient } from "@/lib/supabase/server";
 import { ChordSheet } from "@/components/chord-sheet";
+import { getSongPrefs } from "@/lib/prefs/server";
+import { saveSongPref } from "@/lib/prefs/actions";
+import { semitonesBetween } from "@/lib/chords";
 import type { Song } from "@/lib/types";
 
 export async function generateMetadata({
@@ -31,7 +34,7 @@ export async function generateMetadata({
       title: song.title,
       description,
       url: `/songs/${id}`,
-          },
+    },
     twitter: {
       card: "summary_large_image",
       title: song.title,
@@ -53,7 +56,18 @@ export default async function SongPage({ params }: PageProps<"/songs/[id]">) {
     supabase.auth.getUser(),
   ]);
   if (!song) notFound();
-  const canEdit = !!user && user.id === song.created_by;
+  const canEdit =
+    !!user &&
+    (user.id === song.created_by ||
+      (!!song.org_id &&
+        !!(
+          await supabase
+            .from("org_members")
+            .select("user_id")
+            .eq("org_id", song.org_id)
+            .eq("user_id", user.id)
+            .maybeSingle()
+        ).data));
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -68,6 +82,11 @@ export default async function SongPage({ params }: PageProps<"/songs/[id]">) {
     inLanguage: "es",
     isAccessibleForFree: true,
   };
+
+  const pref = (await getSongPrefs([song.id])).get(song.id) ?? null;
+  const {
+    data: { user: me },
+  } = await supabase.auth.getUser();
 
   return (
     <Container>
@@ -90,6 +109,12 @@ export default async function SongPage({ params }: PageProps<"/songs/[id]">) {
           notes={song.notes}
           editHref={canEdit ? `/songs/${song.id}/edit` : null}
           sharePath={`/songs/${song.id}`}
+          initialSemitones={
+            pref?.key ? semitonesBetween(song.key, pref.key) : 0
+          }
+          initialCapo={pref?.capo ?? null}
+          savedPref={pref ? { key: pref.key, capo: pref.capo } : null}
+          savePref={me ? saveSongPref.bind(null, song.id) : undefined}
         />
       </article>
     </Container>

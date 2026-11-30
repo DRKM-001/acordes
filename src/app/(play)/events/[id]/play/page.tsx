@@ -1,6 +1,8 @@
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { ChordSheet } from "@/components/chord-sheet";
+import { getSongPrefs } from "@/lib/prefs/server";
+
 import { PlayBar } from "@/components/play-bar";
 import { semitonesBetween } from "@/lib/chords";
 import { loadProgram } from "@/lib/events";
@@ -30,6 +32,7 @@ export default async function EventPlayPage({
   );
   const entry = program[n - 1];
   const song = entry.song;
+  const myPref = (await getSongPrefs([song.id])).get(song.id);
 
   return (
     <>
@@ -49,6 +52,7 @@ export default async function EventPlayPage({
           referenceUrl={song.reference_url}
           notes={song.notes}
           initialSemitones={semitonesBetween(song.key, entry.key)}
+          initialCapo={myPref?.capo ?? null}
         />
       </main>
       <PlayBar

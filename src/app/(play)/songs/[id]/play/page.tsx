@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { ChordSheet } from "@/components/chord-sheet";
+import { getSongPrefs } from "@/lib/prefs/server";
+
 import { PerformBar } from "@/components/perform-bar";
 import { semitonesBetween } from "@/lib/chords";
 import type { Song } from "@/lib/types";
@@ -32,7 +34,8 @@ export default async function SongPlayPage({
     .eq("id", id)
     .maybeSingle<Song>();
   if (!song) notFound();
-  const key = typeof sp.key === "string" ? sp.key : null;
+  const myPref = (await getSongPrefs([song.id])).get(song.id);
+  const key = typeof sp.key === "string" ? sp.key : (myPref?.key ?? null);
   return (
     <>
       <main
@@ -52,6 +55,7 @@ export default async function SongPlayPage({
           referenceUrl={song.reference_url}
           notes={song.notes}
           initialSemitones={key ? semitonesBetween(song.key, key) : 0}
+          initialCapo={myPref?.capo ?? null}
         />
       </main>
       <PerformBar exitHref={`/songs/${id}`} title={song.title} />

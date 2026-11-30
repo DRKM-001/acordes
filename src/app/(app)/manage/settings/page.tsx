@@ -2,6 +2,7 @@ import { Container } from "@/components/container";
 import { getViewer } from "@/lib/profile";
 import { updateProfile, removeAvatar } from "./actions";
 import { AvatarPicker } from "@/components/avatar-picker";
+import { BioField } from "@/components/bio-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -54,6 +55,12 @@ export default async function SettingsPage({
                 maxLength={60}
               />
             </div>
+
+            <BioField
+              defaultValue={viewer.bio ?? ""}
+              label={t("settings.bio")}
+              placeholder={t("settings.bioPlaceholder")}
+            />
 
             <div className="space-y-2">
               <Label>{t("settings.email")}</Label>
