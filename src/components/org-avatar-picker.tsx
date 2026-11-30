@@ -54,9 +54,12 @@ export function OrgAvatarPicker({
         className="rounded-xl outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
       >
         {tile}
-        <span className="absolute -right-1.5 -bottom-1.5 flex size-6 items-center justify-center rounded-full border bg-background text-muted-foreground shadow-sm group-hover:text-foreground">
-          <Camera className="size-3" />
-        </span>
+        {/* Camera hint only while there's no image, so it never covers a logo. */}
+        {!src && (
+          <span className="absolute -right-1.5 -bottom-1.5 flex size-6 items-center justify-center rounded-full border bg-background text-muted-foreground shadow-sm group-hover:text-foreground">
+            <Camera className="size-3" />
+          </span>
+        )}
       </button>
       {src && (
         <button
