@@ -1,11 +1,12 @@
 import { notFound } from "next/navigation";
-import { Building2 } from "lucide-react";
+import { Link2, User } from "lucide-react";
 import { Container } from "@/components/container";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { ConfirmSubmit } from "@/components/confirm-submit";
 import { CopyButton } from "@/components/copy-button";
-import { RoleSelect } from "@/components/role-select";
+import { MemberMenu } from "@/components/member-menu";
+import { AddMemberSheet } from "@/components/add-member-sheet";
+import { Badge } from "@/components/ui/badge";
 import { InlineRename } from "@/components/inline-rename";
 import { OrgMenu } from "@/components/org-menu";
 import { createClient } from "@/lib/supabase/server";
@@ -99,14 +100,136 @@ export default async function OrgPage({
   };
   const site = process.env.NEXT_PUBLIC_SITE_URL ?? "https://acordes.io";
 
+  const canAdd = admin && !org.is_personal;
+  const inviteForms = canAdd ? (
+    <>
+      {emailEnabled && (
+        <form
+          action={inviteByEmail.bind(null, org.id, org.slug, org.name)}
+          className="space-y-2"
+        >
+          <p className="font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
+            {t("orgPage.byEmail")}
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              type="email"
+              name="email"
+              required
+              placeholder={t("orgPage.emailPlaceholder")}
+              className="h-9 min-w-0 flex-1 rounded-md border bg-background px-2 font-mono text-xs"
+            />
+            <select
+              name="role"
+              className="h-9 rounded-md border bg-background px-2 font-mono text-xs"
+            >
+              <option value="member">{t("orgPage.asMember")}</option>
+              <option value="admin">{t("orgPage.asAdmin")}</option>
+            </select>
+            <Button type="submit" size="sm">
+              {t("orgPage.sendInvite")}
+            </Button>
+          </div>
+          {inviteStatus === "sent" && (
+            <p className="font-mono text-xs text-muted-foreground">
+              {t("orgPage.inviteSent")} {inviteTo}
+            </p>
+          )}
+          {inviteStatus === "invalid" && (
+            <p className="font-mono text-xs text-destructive">
+              {t("orgPage.inviteInvalid")}
+            </p>
+          )}
+          {inviteStatus === "error" && (
+            <p className="font-mono text-xs text-destructive">
+              {t("orgPage.inviteError")} {inviteMsg}
+            </p>
+          )}
+        </form>
+      )}
+      <div className="space-y-2">
+        <p className="font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
+          {t("orgPage.invites")}
+        </p>
+        <p className="text-xs text-muted-foreground">
+          {t("orgPage.invitesHint")}
+        </p>
+        {(invites ?? []).length > 0 && (
+          <ul className="divide-y rounded-lg border font-mono text-xs">
+            {(invites ?? []).map((inv) => {
+              const url = `${site}/join/${inv.token}`;
+              return (
+                <li
+                  key={inv.token}
+                  className="flex items-center gap-2 px-3 py-2"
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-foreground/80">
+                      {url}
+                    </span>
+                    <span className="text-muted-foreground">
+                      {inv.role === "admin"
+                        ? t("orgPage.asAdmin")
+                        : t("orgPage.asMember")}{" "}
+                      · {inv.uses} {t("orgPage.uses")} · {t("orgPage.expires")}{" "}
+                      {inv.expires_at.slice(0, 10)}
+                    </span>
+                  </span>
+                  <CopyButton
+                    text={url}
+                    label={t("orgPage.copy")}
+                    copied={t("orgPage.copied")}
+                  />
+                  <form action={revokeInvite.bind(null, inv.token, org.slug)}>
+                    <Button
+                      type="submit"
+                      variant="ghost"
+                      size="xs"
+                      className="text-muted-foreground"
+                    >
+                      {t("orgPage.revoke")}
+                    </Button>
+                  </form>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        <form
+          action={createInvite.bind(null, org.id, org.slug)}
+          className="flex items-center gap-2"
+        >
+          <select
+            name="role"
+            className="h-9 rounded-md border bg-background px-2 font-mono text-xs"
+          >
+            <option value="member">{t("orgPage.asMember")}</option>
+            <option value="admin">{t("orgPage.asAdmin")}</option>
+          </select>
+          <Button type="submit" size="sm" variant="outline">
+            <Link2 className="size-4" /> {t("orgPage.newInvite")}
+          </Button>
+        </form>
+      </div>
+    </>
+  ) : null;
+
   return (
     <Container className="max-w-3xl">
       <div className="space-y-8">
-        <div className="flex items-start gap-3">
-          <div className="flex size-11 items-center justify-center rounded-lg border bg-muted/40">
-            <Building2 className="size-5 text-muted-foreground" />
+        {/* Header */}
+        <div className="flex items-start gap-4">
+          <div className="flex size-14 shrink-0 items-center justify-center rounded-xl border bg-muted/40 text-xl font-semibold">
+            {org.is_personal ? (
+              <User className="size-6 text-muted-foreground" />
+            ) : (
+              initials(org.name)
+            )}
           </div>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
+            <p className="font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
+              {t("orgPage.kicker")}
+            </p>
             {admin && !org.is_personal ? (
               <InlineRename
                 name={org.name}
@@ -118,19 +241,28 @@ export default async function OrgPage({
                 {org.name}
               </h1>
             )}
-            <p className="font-mono text-xs text-muted-foreground">
-              acordes.io/org/{org.slug} · {roleLabels[org.role]}
+            <p className="mt-0.5 flex flex-wrap items-center gap-x-2 font-mono text-xs text-muted-foreground">
+              <span>acordes.io/org/{org.slug}</span>
+              <span>·</span>
+              <span>
+                {members.length}{" "}
+                {members.length === 1
+                  ? t("orgPage.memberOne")
+                  : t("orgPage.memberMany")}
+              </span>
+              <span>·</span>
+              <Badge variant="secondary" className="font-mono text-[10px]">
+                {roleLabels[org.role]}
+              </Badge>
             </p>
           </div>
           {!org.is_personal && (
-            <div className="ml-auto">
-              <OrgMenu
-                canLeave={!(org.role === "owner" && owners <= 1)}
-                canDelete={org.role === "owner"}
-                leave={leaveOrg.bind(null, org.id)}
-                remove={deleteOrg.bind(null, org.id)}
-              />
-            </div>
+            <OrgMenu
+              canLeave={!(org.role === "owner" && owners <= 1)}
+              canDelete={org.role === "owner"}
+              leave={leaveOrg.bind(null, org.id)}
+              remove={deleteOrg.bind(null, org.id)}
+            />
           )}
         </div>
 
@@ -140,21 +272,17 @@ export default async function OrgPage({
           </p>
         )}
 
+        {/* Members */}
         <section className="space-y-3">
-          <h2 className="font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
-            {t("orgPage.members")} · {members?.length ?? 0}
-          </h2>
-          <ul className="divide-y rounded-lg border font-mono text-[13px]">
-            {(members ?? []).map((m) => {
-              const name = m.profiles?.display_name || "—";
-              const isSelf = m.user_id === user?.id;
-              const lastOwner = m.role === "owner" && owners <= 1;
-              return (
-                <li
-                  key={m.user_id}
-                  className="flex items-center gap-3 px-3 py-2"
-                >
-                  <Avatar className="size-7">
+          <div className="flex items-center gap-3">
+            <div className="flex -space-x-2">
+              {members.slice(0, 6).map((m) => {
+                const name = m.profiles?.display_name || "—";
+                return (
+                  <Avatar
+                    key={m.user_id}
+                    className="size-8 ring-2 ring-background"
+                  >
                     {m.profiles?.avatar_url && (
                       <AvatarImage src={m.profiles.avatar_url} alt={name} />
                     )}
@@ -162,167 +290,100 @@ export default async function OrgPage({
                       {initials(name)}
                     </AvatarFallback>
                   </Avatar>
-                  <span className="min-w-0 flex-1 truncate">
-                    {name}
-                    {isSelf && (
-                      <span className="text-muted-foreground">
-                        {" "}
-                        · {t("manager.you")}
-                      </span>
+                );
+              })}
+              {members.length > 6 && (
+                <span className="flex size-8 items-center justify-center rounded-full border bg-muted font-mono text-[10px] ring-2 ring-background">
+                  +{members.length - 6}
+                </span>
+              )}
+            </div>
+            <h2 className="font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
+              {t("orgPage.members")} · {members.length}
+            </h2>
+            {canAdd && (
+              <div className="ml-auto">
+                <AddMemberSheet defaultOpen={inviteStatus !== null}>
+                  {inviteForms}
+                </AddMemberSheet>
+              </div>
+            )}
+          </div>
+          <ul className="divide-y rounded-lg border">
+            {members.map((m) => {
+              const name = m.profiles?.display_name || "—";
+              const isSelf = m.user_id === user?.id;
+              const lastOwner = m.role === "owner" && owners <= 1;
+              const canChangeRole =
+                admin &&
+                !org.is_personal &&
+                !lastOwner &&
+                !(org.role !== "owner" && m.role === "owner");
+              const canRemove = admin && !isSelf && m.role !== "owner";
+              return (
+                <li
+                  key={m.user_id}
+                  className="flex items-center gap-3 px-3 py-2.5"
+                >
+                  <Avatar className="size-9">
+                    {m.profiles?.avatar_url && (
+                      <AvatarImage src={m.profiles.avatar_url} alt={name} />
                     )}
-                  </span>
-                  {admin && !org.is_personal ? (
-                    <RoleSelect
-                      value={m.role}
-                      disabled={
-                        lastOwner ||
-                        (org.role !== "owner" && m.role === "owner")
-                      }
-                      labels={roleLabels}
-                      onChange={setMemberRole.bind(
-                        null,
-                        org.id,
-                        org.slug,
-                        m.user_id,
+                    <AvatarFallback className="text-xs">
+                      {initials(name)}
+                    </AvatarFallback>
+                  </Avatar>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium">
+                      {name}
+                      {isSelf && (
+                        <span className="font-normal text-muted-foreground">
+                          {" "}
+                          · {t("manager.you")}
+                        </span>
                       )}
-                    />
-                  ) : (
-                    <span className="text-xs text-muted-foreground">
-                      {roleLabels[m.role]}
                     </span>
-                  )}
-                  {admin && !isSelf && m.role !== "owner" && (
-                    <form
-                      action={removeMember.bind(
-                        null,
-                        org.id,
-                        org.slug,
-                        m.user_id,
-                      )}
-                    >
-                      <ConfirmSubmit
-                        variant="ghost"
-                        size="xs"
-                        className="text-muted-foreground"
-                        message={`${t("orgPage.remove")} ${name}?`}
-                      >
-                        {t("orgPage.remove")}
-                      </ConfirmSubmit>
-                    </form>
-                  )}
+                    <span className="block font-mono text-[11px] text-muted-foreground">
+                      {t("orgPage.since")} {m.created_at.slice(0, 10)}
+                    </span>
+                  </span>
+                  <Badge
+                    variant={
+                      m.role === "owner"
+                        ? "default"
+                        : m.role === "admin"
+                          ? "secondary"
+                          : "outline"
+                    }
+                    className="font-mono text-[10px]"
+                  >
+                    {roleLabels[m.role]}
+                  </Badge>
+                  <MemberMenu
+                    name={name}
+                    role={m.role}
+                    canChangeRole={canChangeRole}
+                    canMakeOwner={org.role === "owner"}
+                    canRemove={canRemove}
+                    labels={roleLabels}
+                    setRole={setMemberRole.bind(
+                      null,
+                      org.id,
+                      org.slug,
+                      m.user_id,
+                    )}
+                    remove={removeMember.bind(
+                      null,
+                      org.id,
+                      org.slug,
+                      m.user_id,
+                    )}
+                  />
                 </li>
               );
             })}
           </ul>
         </section>
-
-        {admin && !org.is_personal && (
-          <section className="space-y-3">
-            <div>
-              <h2 className="font-mono text-[11px] tracking-wider text-muted-foreground uppercase">
-                {t("orgPage.invites")}
-              </h2>
-              <p className="text-xs text-muted-foreground">
-                {t("orgPage.invitesHint")}
-              </p>
-            </div>
-            {(invites ?? []).length > 0 && (
-              <ul className="divide-y rounded-lg border font-mono text-xs">
-                {(invites ?? []).map((inv) => {
-                  const url = `${site}/join/${inv.token}`;
-                  return (
-                    <li
-                      key={inv.token}
-                      className="flex flex-wrap items-center gap-2 px-3 py-2"
-                    >
-                      <span className="min-w-0 flex-1 truncate text-foreground/80">
-                        {url}
-                      </span>
-                      <span className="text-muted-foreground">
-                        {inv.role === "admin"
-                          ? t("orgPage.asAdmin")
-                          : t("orgPage.asMember")}{" "}
-                        · {inv.uses} {t("orgPage.uses")} ·{" "}
-                        {t("orgPage.expires")} {inv.expires_at.slice(0, 10)}
-                      </span>
-                      <CopyButton
-                        text={url}
-                        label={t("orgPage.copy")}
-                        copied={t("orgPage.copied")}
-                      />
-                      <form
-                        action={revokeInvite.bind(null, inv.token, org.slug)}
-                      >
-                        <Button
-                          type="submit"
-                          variant="ghost"
-                          size="xs"
-                          className="text-muted-foreground"
-                        >
-                          {t("orgPage.revoke")}
-                        </Button>
-                      </form>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-            {emailEnabled && (
-              <form
-                action={inviteByEmail.bind(null, org.id, org.slug, org.name)}
-                className="flex flex-wrap items-center gap-2"
-              >
-                <input
-                  type="email"
-                  name="email"
-                  required
-                  placeholder={t("orgPage.emailPlaceholder")}
-                  className="h-8 min-w-0 flex-1 rounded-md border bg-background px-2 font-mono text-xs"
-                />
-                <select
-                  name="role"
-                  className="h-8 rounded-md border bg-background px-2 font-mono text-xs"
-                >
-                  <option value="member">{t("orgPage.asMember")}</option>
-                  <option value="admin">{t("orgPage.asAdmin")}</option>
-                </select>
-                <Button type="submit" size="sm">
-                  {t("orgPage.sendInvite")}
-                </Button>
-              </form>
-            )}
-            {inviteStatus === "sent" && (
-              <p className="font-mono text-xs text-muted-foreground">
-                {t("orgPage.inviteSent")} {inviteTo}
-              </p>
-            )}
-            {inviteStatus === "invalid" && (
-              <p className="font-mono text-xs text-destructive">
-                {t("orgPage.inviteInvalid")}
-              </p>
-            )}
-            {inviteStatus === "error" && (
-              <p className="font-mono text-xs text-destructive">
-                {t("orgPage.inviteError")} {inviteMsg}
-              </p>
-            )}
-            <form
-              action={createInvite.bind(null, org.id, org.slug)}
-              className="flex items-center gap-2"
-            >
-              <select
-                name="role"
-                className="h-8 rounded-md border bg-background px-2 font-mono text-xs"
-              >
-                <option value="member">{t("orgPage.asMember")}</option>
-                <option value="admin">{t("orgPage.asAdmin")}</option>
-              </select>
-              <Button type="submit" size="sm" variant="outline">
-                {t("orgPage.newInvite")}
-              </Button>
-            </form>
-          </section>
-        )}
       </div>
     </Container>
   );
