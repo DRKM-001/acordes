@@ -1,6 +1,7 @@
 "use client";
 
 import { useActionState, useState } from "react";
+import { normalizeContent } from "@/lib/chords";
 import { BackLink } from "@/components/back-link";
 import { ChevronDown } from "lucide-react";
 import { Textarea } from "@/components/ui/textarea";
@@ -37,13 +38,13 @@ function SubmitButton({ label }: { label: string }) {
 
 /** First lyric line with chords stripped — used when a sheet has no visible title. */
 function firstLyricLine(content: string) {
-  for (const raw of content.split(/\r?\n/)) {
+  for (const raw of normalizeContent(content).split(/\r?\n/)) {
     const line = raw
       .replace(/\[[^\]]*\]/g, "")
       .replace(/[\/|]+/g, " ")
       .replace(/\s+/g, " ")
       .trim();
-    if (!line || raw.trim().startsWith("#")) continue;
+    if (!/\p{L}/u.test(line) || raw.trim().startsWith("#")) continue;
     const words = line.split(" ").slice(0, 7).join(" ");
     return words.charAt(0).toUpperCase() + words.slice(1).toLowerCase();
   }

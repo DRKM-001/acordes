@@ -444,6 +444,26 @@ export function ChordSheet({
                   </div>
                 );
               const hasChords = line.tokens.some((t) => t.chord);
+              // A row of chords with no words under it (intro, turnaround): one spaced chord row.
+              if (hasChords && line.tokens.every((t) => !t.text.trim()))
+                return (
+                  <div
+                    key={i}
+                    className="flex flex-wrap gap-x-[2.5ch] font-bold text-chord"
+                  >
+                    {line.tokens
+                      .filter((t) => t.chord)
+                      .map((t, j) => (
+                        <span key={j}>
+                          {numbers ? (
+                            nashville(t.chord!, shapesKey)
+                          ) : (
+                            <ChordHover chord={t.chord!} />
+                          )}
+                        </span>
+                      ))}
+                  </div>
+                );
               return (
                 <div key={i} className="flex flex-wrap whitespace-pre">
                   {line.tokens.map((t, j) => (

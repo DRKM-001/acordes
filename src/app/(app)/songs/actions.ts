@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { normalizeContent } from "@/lib/chords";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 
@@ -29,7 +30,8 @@ function parseSong(formData: FormData) {
       ? str("time_sig")
       : null,
     tags,
-    content: String(formData.get("content") ?? ""),
+    // Pasted "chords over lyrics" is converted to inline [Chord]s so transposing works.
+    content: normalizeContent(String(formData.get("content") ?? "")),
     scripture: String(formData.get("scripture") ?? "").trim() || null,
     ccli: String(formData.get("ccli") ?? "").trim() || null,
     reference_url: (() => {

@@ -73,6 +73,116 @@ export function transposeKey(
   return FLAT_KEYS.has(flatSpelling) ? flatSpelling : target;
 }
 
+// ---- "Chords over lyrics" (as pasted from most chord sites) → inline [Chord] format ----
+
+/** One chord symbol: G, F#m7, Bbmaj7, Dsus4, Asus2/E, C/G, E7(b9), A°, Gadd9 … */
+const CHORD_TOKEN =
+  /^[A-G](?:#|b)?(?:maj|min|m|M|dim|aug|sus|add|°|ø|\+|-)?(?:\d{1,2})?(?:(?:maj|sus|add|b|#|\+|-)?\d{1,2})*(?:\([^)]*\))?(?:\/[A-G](?:#|b)?)?$/;
+/** Things allowed between chords on a chord line: - | / x2 ( ) % … */
+const CHORD_LINE_FILLER = /^(?:[-|/%.*~]+|x\d+|\d+x|\(|\)|\(x\d+\))$/i;
+
+export function isChordSymbol(word: string) {
+  return CHORD_TOKEN.test(word);
+}
+
+/** A line made only of chord symbols (and separators like "-" or "|"). */
+export function isChordLine(line: string) {
+  if (/[[\]{}]/.test(line) || line.trim().startsWith("#")) return false;
+  const words = line.trim().split(/\s+/).filter(Boolean);
+  if (!words.length) return false;
+  let chords = 0;
+  for (const w of words) {
+    const bare = w.replace(/^\(|\)$/g, "");
+    if (CHORD_TOKEN.test(bare)) chords++;
+    else if (!CHORD_LINE_FILLER.test(w)) return false;
+  }
+  return chords > 0;
+}
+
+/** Section headings written without "#": "ESTROFA 1", "Coro 2:", "(Se repite coro 1)", "Puente". */
+const SECTION_WORDS =
+  "intro|introducci[oó]n|verso|verse|estrofa|pre-?coro|pre-?chorus|coro|chorus|estribillo|puente|bridge|interludio|interlude|instrumental|solo|outro|final|tag|refr[aá]n";
+/** "Coro", "ESTROFA 2", "Verso 1:", "Coro x2", "[Puente]"-style without brackets … */
+const SECTION_RE = new RegExp(
+  `^(?:${SECTION_WORDS})(?:\\s+(?:\\d+|[IVX]+))?(?:\\s*[x×]\\s*\\d+)?\\s*:?$`,
+  "i",
+);
+/** "(Se repite coro 1)", "(Coro x2)", "(Repetir puente)" — any short note in parentheses about a section. */
+const SECTION_NOTE_RE = new RegExp(
+  `^\\(.*\\b(?:${SECTION_WORDS}|se repite|repetir|repeat)\\b.*\\)$`,
+  "i",
+);
+
+export function isSectionLine(line: string) {
+  const t = line.trim();
+  return (
+    t.length <= 40 &&
+    !/[[\]]/.test(t) &&
+    (SECTION_RE.test(t) || SECTION_NOTE_RE.test(t))
+  );
+}
+
+/** Put each chord of a chord line into the lyric line below it, at the same column. */
+function mergeChordLine(chordLine: string, lyric: string) {
+  const cl = chordLine.replace(/\t/g, "    ");
+  let out = lyric.replace(/\t/g, "    ");
+  const hits = [...cl.matchAll(/\S+/g)].filter((m) =>
+    CHORD_TOKEN.test(m[0].replace(/^\(|\)$/g, "")),
+  );
+  for (const m of hits.reverse()) {
+    const col = m.index ?? 0;
+    if (out.length < col) out = out.padEnd(col, " ");
+    out = `${out.slice(0, col)}[${m[0].replace(/^\(|\)$/g, "")}]${out.slice(col)}`;
+  }
+  return out;
+}
+
+/** A chord line with no lyric under it ("Bm - A - D"): bracket each chord in place. */
+function bracketChordLine(chordLine: string) {
+  // Separators ("-", "|") become spacing so the chords read as one clean row.
+  return chordLine
+    .replace(/\S+/g, (w) => {
+      const bare = w.replace(/^\(|\)$/g, "");
+      if (CHORD_TOKEN.test(bare)) return `[${bare}]`;
+      return CHORD_LINE_FILLER.test(w) ? " ".repeat(w.length) : w;
+    })
+    .trimEnd();
+}
+
+/**
+ * Normalize pasted songs to the app's format: chord-over-lyric pairs become inline [Chord]s,
+ * lone chord lines get bracketed, and bare section titles become "# Section". Content already in
+ * [Chord] format passes through unchanged.
+ */
+export function normalizeContent(content: string): string {
+  const lines = content.split(/\r?\n/);
+  const out: string[] = [];
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    if (isChordLine(line)) {
+      const next = lines[i + 1];
+      if (
+        next !== undefined &&
+        next.trim() !== "" &&
+        !isChordLine(next) &&
+        !isSectionLine(next) &&
+        !next.trim().startsWith("#") &&
+        !/\[[^\]]+\]/.test(next)
+      ) {
+        out.push(mergeChordLine(line, next).trimEnd());
+        i++;
+      } else out.push(bracketChordLine(line.trim()));
+      continue;
+    }
+    if (isSectionLine(line) && !line.trim().startsWith("#")) {
+      out.push(`# ${line.trim().replace(/:$/, "")}`);
+      continue;
+    }
+    out.push(line);
+  }
+  return out.join("\n");
+}
+
 export type Token = { chord: string | null; text: string };
 export type Line = {
   kind: "comment" | "lyric" | "blank";
@@ -85,36 +195,39 @@ export function parseContent(
   semitones = 0,
   preferFlats = false,
 ): Line[] {
-  return content.split(/\r?\n/).map((raw) => {
-    if (raw.trim() === "") return { kind: "blank", tokens: [], raw };
-    if (raw.trim().startsWith("#"))
-      return {
-        kind: "comment",
-        tokens: [{ chord: null, text: raw.replace(/^\s*#\s?/, "") }],
-        raw,
-      };
-    const tokens: Token[] = [];
-    const re = /\[([^\]]+)\]/g;
-    let last = 0;
-    let match: RegExpExecArray | null;
-    let pendingChord: string | null = null;
-    while ((match = re.exec(raw)) !== null) {
-      const text = raw.slice(last, match.index);
-      if (text || pendingChord !== null)
-        tokens.push({ chord: pendingChord, text });
-      pendingChord = semitones
-        ? transposeChord(match[1], semitones, preferFlats)
-        : match[1];
-      last = re.lastIndex;
-    }
-    tokens.push({ chord: pendingChord, text: raw.slice(last) });
-    return { kind: "lyric", tokens, raw };
-  });
+  return normalizeContent(content)
+    .split(/\r?\n/)
+    .map((raw) => {
+      if (raw.trim() === "") return { kind: "blank", tokens: [], raw };
+      if (raw.trim().startsWith("#"))
+        return {
+          kind: "comment",
+          tokens: [{ chord: null, text: raw.replace(/^\s*#\s?/, "") }],
+          raw,
+        };
+      const tokens: Token[] = [];
+      const re = /\[([^\]]+)\]/g;
+      let last = 0;
+      let match: RegExpExecArray | null;
+      let pendingChord: string | null = null;
+      while ((match = re.exec(raw)) !== null) {
+        const text = raw.slice(last, match.index);
+        if (text || pendingChord !== null)
+          tokens.push({ chord: pendingChord, text });
+        pendingChord = semitones
+          ? transposeChord(match[1], semitones, preferFlats)
+          : match[1];
+        last = re.lastIndex;
+      }
+      tokens.push({ chord: pendingChord, text: raw.slice(last) });
+      return { kind: "lyric", tokens, raw };
+    });
 }
 
 export function extractChords(content: string): string[] {
   const set = new Set<string>();
-  for (const m of content.matchAll(/\[([^\]]+)\]/g)) set.add(m[1]);
+  for (const m of normalizeContent(content).matchAll(/\[([^\]]+)\]/g))
+    set.add(m[1]);
   return [...set];
 }
 
@@ -221,7 +334,7 @@ export function nashville(chord: string, key: string | null): string {
 /** Compact structure line from "# Section" headings: "Intro · V1 · Coro · V2 · Coro ×2 · Puente". */
 export function structureMap(content: string): string[] {
   const out: string[] = [];
-  for (const raw of content.split(/\r?\n/)) {
+  for (const raw of normalizeContent(content).split(/\r?\n/)) {
     const m = raw.match(/^\s*#\s*(.+?)\s*$/);
     if (!m) continue;
     const name = m[1].replace(/\s+/g, " ");
