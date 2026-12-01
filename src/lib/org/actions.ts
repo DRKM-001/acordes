@@ -61,6 +61,56 @@ export async function createOrg(formData: FormData) {
   redirect(`/org/${created.slug}`);
 }
 
+/**
+ * "Activar modo artista": one tap creates your artist profile from your own profile
+ * (name, photo, bio), with you as owner, and opens it.
+ */
+export async function activateArtistMode() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) redirect("/login?next=/manage/settings");
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("display_name, avatar_url, bio")
+    .eq("id", user.id)
+    .maybeSingle<{
+      display_name: string | null;
+      avatar_url: string | null;
+      bio: string | null;
+    }>();
+  const name = (profile?.display_name || user.email?.split("@")[0] || "Artista")
+    .trim()
+    .slice(0, 60);
+  const base = slugify(name) || "artista";
+  let created: { slug: string } | null = null;
+  // The address may be taken: try name, then name-2, name-3 …
+  for (let n = 1; n <= 6 && !created; n++) {
+    const slug = n === 1 ? base : `${base}-${n}`;
+    if (slug.length < 3) continue;
+    const { data, error } = await supabase.rpc("create_org", {
+      p_slug: slug,
+      p_name: name,
+    });
+    if (!error) created = data as { slug: string };
+    else if (!/unique|duplicate/i.test(error.message))
+      redirect(`/manage/settings?error=${encodeURIComponent(error.message)}`);
+  }
+  if (!created) redirect("/org/new?kind=artist&error=That+URL+name+is+taken");
+  await supabase
+    .from("organizations")
+    .update({
+      kind: "artist",
+      description: profile?.bio?.slice(0, 200) || null,
+      avatar_url: profile?.avatar_url || null,
+    })
+    .eq("slug", created.slug);
+  await remember(created.slug);
+  revalidatePath("/", "layout");
+  redirect(`/org/${created.slug}`);
+}
+
 export async function renameOrg(orgId: string, rawName: string) {
   const supabase = await createClient();
   const name = rawName.trim().slice(0, 60);

@@ -11,6 +11,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { ProfileCard } from "@/components/profile-card";
 import { getT } from "@/lib/i18n/server";
+import Link from "next/link";
+import { MicVocal, ChevronRight, Plus } from "lucide-react";
+import { getMyOrgs } from "@/lib/org/server";
+import { activateArtistMode } from "@/lib/org/actions";
 
 export const metadata = { title: "Settings" };
 
@@ -22,6 +26,7 @@ export default async function SettingsPage({
   // ?saved=<timestamp>: each save gets a new value, so the card remounts into view mode.
   const saved = typeof sp.saved === "string" ? sp.saved : null;
   const viewer = (await getViewer())!;
+  const artists = (await getMyOrgs()).filter((o) => o.kind === "artist");
   const { t } = await getT();
 
   return (
@@ -93,6 +98,69 @@ export default async function SettingsPage({
           )}
         </div>
       </ProfileCard>
+
+      {/* Artist mode: your artist profile(s) */}
+      <section className="max-w-xl space-y-3 rounded-xl border bg-card p-5 sm:p-6">
+        <div className="flex items-center gap-2">
+          <MicVocal className="size-4 text-muted-foreground" />
+          <h2 className="font-semibold">{t("artistMode.title")}</h2>
+        </div>
+        {artists.length === 0 ? (
+          <>
+            <p className="text-sm text-muted-foreground">
+              {t("artistMode.pitch")}
+            </p>
+            <form action={activateArtistMode}>
+              <SubmitButton size="sm" pendingLabel={t("artistMode.creating")}>
+                {t("artistMode.activate")}
+              </SubmitButton>
+            </form>
+          </>
+        ) : (
+          <>
+            <ul className="divide-y rounded-lg border">
+              {artists.map((a) => (
+                <li key={a.id}>
+                  <Link
+                    href={`/org/${a.slug}`}
+                    className="flex items-center gap-3 px-3 py-2.5 hover:bg-muted/40"
+                  >
+                    <span className="flex size-9 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-muted/40 text-xs font-semibold">
+                      {a.avatar_url ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img
+                          src={a.avatar_url}
+                          alt=""
+                          className="size-full object-cover"
+                        />
+                      ) : (
+                        a.name.slice(0, 2).toUpperCase()
+                      )}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-medium">
+                        {a.name}
+                      </span>
+                      <span className="block truncate font-mono text-[11px] text-muted-foreground">
+                        acordes.io/org/{a.slug}
+                      </span>
+                    </span>
+                    <ChevronRight className="size-4 text-muted-foreground" />
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <Button
+              variant="outline"
+              size="sm"
+              nativeButton={false}
+              render={<Link href="/org/new?kind=artist" />}
+            >
+              <Plus className="size-4" /> {t("artistMode.another")}
+            </Button>
+          </>
+        )}
+      </section>
     </Container>
   );
 }

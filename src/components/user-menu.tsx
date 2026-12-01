@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import {
   Library,
   Plus,
+  MicVocal,
   ListPlus,
   LogOut,
   Settings,
@@ -127,6 +128,9 @@ function MenuItems({
             ))}
             <DropdownMenuItem render={<Link href="/org/new" />}>
               <Plus className="size-4" /> {t("org.new")}
+            </DropdownMenuItem>
+            <DropdownMenuItem render={<Link href="/org/new?kind=artist" />}>
+              <MicVocal className="size-4" /> {t("org.newArtist")}
             </DropdownMenuItem>
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
@@ -309,6 +313,14 @@ function UserDrawer({
                     <Link href="/org/new" className={row} onClick={close}>
                       <Plus className="size-5 text-muted-foreground" />{" "}
                       {t("org.new")}
+                    </Link>
+                    <Link
+                      href="/org/new?kind=artist"
+                      className={row}
+                      onClick={close}
+                    >
+                      <MicVocal className="size-5 text-muted-foreground" />{" "}
+                      {t("org.newArtist")}
                     </Link>
                   </>
                 )}

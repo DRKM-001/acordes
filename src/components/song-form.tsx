@@ -274,7 +274,7 @@ export function SongForm({
           {orgs.length > 0 && (
             <div className="space-y-1.5">
               <Label htmlFor="org_id" className={label}>
-                {t("editor.org")}
+                {t("editor.publishAs")}
               </Label>
               <select
                 id="org_id"
@@ -292,11 +292,23 @@ export function SongForm({
                 className="h-8 w-full rounded-md border bg-background px-2 text-sm"
               >
                 <option value="">{t("editor.orgNone")}</option>
-                {orgs.map((o) => (
-                  <option key={o.id} value={o.id}>
-                    {o.name}
-                  </option>
-                ))}
+                {[
+                  ["org.groups", orgs.filter((o) => o.kind !== "artist")],
+                  ["org.artists", orgs.filter((o) => o.kind === "artist")],
+                ].map(([label, list]) =>
+                  (list as typeof orgs).length ? (
+                    <optgroup
+                      key={label as string}
+                      label={t(label as "org.groups")}
+                    >
+                      {(list as typeof orgs).map((o) => (
+                        <option key={o.id} value={o.id}>
+                          {o.name}
+                        </option>
+                      ))}
+                    </optgroup>
+                  ) : null,
+                )}
               </select>
               <p className="font-mono text-[11px] text-muted-foreground">
                 {t("editor.orgHint")}
