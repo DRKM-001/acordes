@@ -24,6 +24,7 @@ import { LinkSharing } from "@/components/link-sharing";
 import { WarmPages } from "@/components/warm-setlist";
 import { SortableRows } from "@/components/sortable-rows";
 import { PageMenu, AddSheet } from "@/components/page-menu";
+import { librarySections } from "@/lib/library/server";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -146,11 +147,21 @@ export default async function SetlistPage({
   const { data: allSongs } = isOwner
     ? await supabase
         .from("songs")
-        .select("id, title, artist, key")
+        .select("id, title, artist, key, created_by, org_id")
         .order("title")
-        .returns<Pick<Song, "id" | "title" | "artist" | "key">[]>()
+        .returns<
+          Pick<
+            Song,
+            "id" | "title" | "artist" | "key" | "created_by" | "org_id"
+          >[]
+        >()
     : { data: null };
-  const addable = (allSongs ?? []).filter((s) => !inList.has(s.id));
+  const addable = await librarySections(
+    supabase,
+    user?.id,
+    (allSongs ?? []).filter((s) => !inList.has(s.id)),
+    { library: t("picker.library"), community: t("picker.community") },
+  );
 
   const remove = deleteSetlist.bind(null, id);
   const setAll = setAllKeysInSetlist.bind(null, id);

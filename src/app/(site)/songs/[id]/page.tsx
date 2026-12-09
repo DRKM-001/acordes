@@ -2,6 +2,8 @@ import { notFound } from "next/navigation";
 import { BackLink } from "@/components/back-link";
 import { getT } from "@/lib/i18n/server";
 import { findArtistProfile } from "@/lib/artists";
+import { SaveToggle } from "@/components/save-toggle";
+import { getSavedIds } from "@/lib/library/server";
 import type { Metadata } from "next";
 import { Container } from "@/components/container";
 import { createClient } from "@/lib/supabase/server";
@@ -115,6 +117,14 @@ export default async function SongPage({ params }: PageProps<"/songs/[id]">) {
           referenceUrl={song.reference_url}
           notes={song.notes}
           editHref={canEdit ? `/songs/${song.id}/edit` : null}
+          titleExtra={
+            user && !canEdit ? (
+              <SaveToggle
+                songId={song.id}
+                saved={!!(await getSavedIds(supabase, user.id))?.has(song.id)}
+              />
+            ) : null
+          }
           sharePath={`/songs/${song.id}`}
           initialSemitones={
             pref?.key ? semitonesBetween(song.key, pref.key) : 0

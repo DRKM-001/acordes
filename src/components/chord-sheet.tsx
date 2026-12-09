@@ -83,6 +83,7 @@ export function ChordSheet({
   perform = false,
   columns = false,
   artistHref,
+  titleExtra,
 }: {
   title: string;
   artist: string | null;
@@ -106,6 +107,8 @@ export function ChordSheet({
   savedPref?: { key: string | null; capo: number | null } | null;
   /** Performance view: screen-sized text, controls that fade with the play bar. */
   perform?: boolean;
+  /** Extra control next to the title (e.g. the 🔖 save-to-library toggle). */
+  titleExtra?: React.ReactNode;
   /** Where the artist name links (an artist profile when one exists). */
   artistHref?: string;
   /** Flow sections into two columns on wide screens (set/event play, not autoscroll). */
@@ -171,6 +174,7 @@ export function ChordSheet({
         <div className="min-w-0">
           <h1 className="flex items-center gap-2 text-2xl font-semibold tracking-tight">
             <span>{title}</span>
+            {titleExtra}
             {sharePath && <ShareButton path={sharePath} title={title} />}
             {sharePath && (
               <Button

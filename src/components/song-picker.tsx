@@ -9,6 +9,8 @@ export type PickerItem = {
   title: string;
   artist?: string | null;
   key?: string | null;
+  /** Optional heading the item is listed under (e.g. "Tu biblioteca", "Comunidad"). Pass items already in section order. */
+  section?: string;
 };
 
 const fold = (x: string) =>
@@ -47,7 +49,7 @@ export function SongPicker({
           return terms.every((t) => hay.includes(t));
         })
       : items;
-    return pool.slice(0, 12);
+    return pool.slice(0, 20);
   }, [items, q]);
 
   function pick(id: string) {
@@ -104,6 +106,11 @@ export function SongPicker({
           ) : (
             results.map((s, i) => (
               <li key={s.id}>
+                {s.section && s.section !== results[i - 1]?.section && (
+                  <div className="px-2 pt-2 pb-1 text-[10px] tracking-wider text-muted-foreground uppercase">
+                    {s.section}
+                  </div>
+                )}
                 <button
                   type="button"
                   onMouseDown={(e) => e.preventDefault()}

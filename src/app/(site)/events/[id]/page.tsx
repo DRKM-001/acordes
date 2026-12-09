@@ -21,6 +21,7 @@ import { LinkSharing } from "@/components/link-sharing";
 import { WarmPages } from "@/components/warm-setlist";
 import { SortableRows } from "@/components/sortable-rows";
 import { PageMenu, AddSheet } from "@/components/page-menu";
+import { librarySections } from "@/lib/library/server";
 import {
   SwipeRow,
   SwipeKeyAction,
@@ -142,11 +143,20 @@ export default async function EventPage({ params }: PageProps<"/events/[id]">) {
           .returns<{ id: string; name: string }[]>(),
         supabase
           .from("songs")
-          .select("id, title, artist, key")
+          .select("id, title, artist, key, created_by, org_id")
           .order("title")
-          .returns<Pick<Song, "id" | "title" | "artist" | "key">[]>(),
+          .returns<
+            Pick<
+              Song,
+              "id" | "title" | "artist" | "key" | "created_by" | "org_id"
+            >[]
+          >(),
       ])
     : [{ data: null }, { data: null }];
+  const songItems = await librarySections(supabase, user?.id, songs ?? [], {
+    library: t("picker.library"),
+    community: t("picker.community"),
+  });
 
   const list = items ?? [];
   const songCount = list.reduce(
@@ -274,7 +284,7 @@ export default async function EventPage({ params }: PageProps<"/events/[id]">) {
                   emptyText={t("picker.noMatch")}
                 />
                 <SongPicker
-                  items={songs ?? []}
+                  items={songItems}
                   onPick={addSongIdToEvent.bind(null, id)}
                   placeholder={t("events.addSong")}
                   emptyText={t("picker.noMatch")}

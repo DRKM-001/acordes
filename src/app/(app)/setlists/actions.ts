@@ -1,6 +1,7 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { keepInLibrary } from "@/lib/library/server";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentOrg } from "@/lib/org/server";
@@ -69,6 +70,7 @@ export async function addSongIdToSetlist(setlistId: string, songId: string) {
   await supabase
     .from("setlist_songs")
     .insert({ setlist_id: setlistId, song_id: songId, position });
+  await keepInLibrary(supabase, songId);
   revalidatePath(`/setlists/${setlistId}`);
 }
 

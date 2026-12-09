@@ -1,6 +1,7 @@
 "use server";
 
 import { validTz, zonedToUtc } from "@/lib/tz";
+import { keepInLibrary } from "@/lib/library/server";
 import { getTz } from "@/lib/tz-server";
 
 import { redirect } from "next/navigation";
@@ -140,6 +141,7 @@ export async function addSongIdToEvent(eventId: string, songId: string) {
     song_id: songId,
     position: await nextPosition(eventId),
   });
+  await keepInLibrary(supabase, songId);
   revalidatePath(`/events/${eventId}`);
 }
 
