@@ -27,8 +27,8 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
   const artist = typeof sp.a === "string" ? sp.a : "";
   const capo = sp.capo === "1";
   const mine = sp.mine === "1";
-  // Signed in: "Mi biblioteca" (default) or "Comunidad" (?view=community). Guests: community.
-  const view = sp.view === "community" ? "community" : "library";
+  // Signed in: your Repertorio (library) only; community songs show up only as
+  // search results below it. Guests: every public song.
 
   const { t } = await getT();
   const supabase = await createClient();
@@ -58,13 +58,14 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
   const myOrgIds = user
     ? new Set((await getMyOrgs()).map((o) => o.id))
     : new Set<string>();
-  const libraryMode = !!user && view === "library";
+  const libraryMode = !!user;
   const isMine = (s: {
     id: string;
     created_by: string | null;
     org_id?: string | null;
   }) => inLibrary(s, user?.id, saved, myOrgIds);
   const rows = (all ?? []).filter((s) => !libraryMode || isMine(s));
+  // Community hits for a search: public songs not already in my repertorio.
   const norm = (x: string) => x.toLowerCase();
   // Case- and accent-insensitive ("renuevame" finds "Renuévame").
   const fold = (x: string) =>
@@ -94,6 +95,21 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
     if (mine && s.created_by !== user?.id) return false;
     return true;
   });
+
+  const community =
+    libraryMode && fold(q).length >= 2
+      ? (all ?? [])
+          .filter((s) => !isMine(s))
+          .filter((s) => {
+            const n = fold(q);
+            return (
+              fold(s.title).includes(n) ||
+              (s.artist && fold(s.artist).includes(n)) ||
+              (s.tags ?? []).some((x) => fold(x).includes(n))
+            );
+          })
+          .slice(0, 50)
+      : [];
 
   const facet = (pick: (s: (typeof rows)[number]) => string[]): Facet[] => {
     const m = new Map<string, number>();
@@ -142,7 +158,6 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
   if (artist) keep.set("a", artist);
   if (capo) keep.set("capo", "1");
   if (mine) keep.set("mine", "1");
-  if (view === "community") keep.set("view", "community");
   const href = (l: string) => {
     const p = new URLSearchParams(keep);
     if (l) p.set("l", l);
@@ -158,35 +173,9 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
             {t("home.title")}
           </h1>
           <p className="text-sm text-muted-foreground">
-            {user && view === "community"
-              ? t("library.communityHint")
-              : t("home.subtitle")}
+            {user ? t("library.hint") : t("home.subtitle")}
           </p>
         </div>
-
-        {user && (
-          <div className="inline-flex rounded-full border p-0.5 font-mono text-xs">
-            {(
-              [
-                ["library", "/", t("library.mine")],
-                ["community", "/?view=community", t("library.community")],
-              ] as const
-            ).map(([v, link, label]) => (
-              <Link
-                key={v}
-                href={link}
-                className={cn(
-                  "rounded-full px-3 py-1",
-                  view === v
-                    ? "bg-foreground text-background"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {label}
-              </Link>
-            ))}
-          </div>
-        )}
 
         <Suspense>
           <SongFilter
@@ -234,17 +223,9 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
           ))}
         </nav>
 
-        {libraryMode && !rows.length ? (
-          <div className="space-y-3 rounded-lg border border-dashed p-10 text-center font-mono text-xs text-muted-foreground">
-            <p>{t("library.empty")}</p>
-            <Button
-              size="sm"
-              variant="outline"
-              nativeButton={false}
-              render={<Link href="/?view=community" />}
-            >
-              {t("library.browse")}
-            </Button>
+        {libraryMode && !rows.length && !q ? (
+          <div className="rounded-lg border border-dashed p-10 text-center font-mono text-xs text-muted-foreground">
+            {t("library.empty")}
           </div>
         ) : !songs?.length ? (
           <div className="rounded-lg border border-dashed p-10 text-center font-mono text-xs text-muted-foreground">
@@ -292,15 +273,41 @@ export default async function HomePage({ searchParams }: PageProps<"/">) {
                     </span>
                   </span>
                 </Link>
-                {user &&
-                  view === "community" &&
-                  s.created_by !== user.id &&
-                  !(s.org_id && myOrgIds.has(s.org_id)) && (
-                    <SaveToggle songId={s.id} saved={!!saved?.has(s.id)} />
-                  )}
               </li>
             ))}
           </ol>
+        )}
+
+        {community.length > 0 && (
+          <section className="space-y-2">
+            <h2 className="px-2 font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
+              {t("library.fromCommunity")} · {community.length}
+            </h2>
+            <ol className="divide-y font-mono text-[13px]">
+              {community.map((s) => (
+                <li key={s.id} className="flex items-center gap-1">
+                  <Link
+                    href={`/songs/${s.id}`}
+                    className="flex min-w-0 flex-1 items-baseline gap-3 px-2 py-1.5 transition-colors hover:bg-muted/50"
+                  >
+                    <span className="min-w-0 flex-1 truncate">
+                      <span className="text-foreground">{s.title}</span>
+                      {s.artist && (
+                        <span className="text-muted-foreground">
+                          {" "}
+                          — {s.artist}
+                        </span>
+                      )}
+                    </span>
+                    <span className="w-6 shrink-0 text-right text-xs font-bold text-chord">
+                      {s.key ?? ""}
+                    </span>
+                  </Link>
+                  <SaveToggle songId={s.id} saved={false} />
+                </li>
+              ))}
+            </ol>
+          </section>
         )}
       </div>
     </Container>

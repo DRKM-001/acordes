@@ -17,8 +17,8 @@ export async function SiteHeader() {
 
   return (
     <header className="sticky top-0 z-40 bg-background/80 backdrop-blur" style={{ paddingTop: "env(safe-area-inset-top)" }}>
-      <div className="mx-auto flex h-14 max-w-5xl items-center gap-2 px-3 sm:gap-4 sm:px-4">
-        <Link href="/" className="flex items-center gap-2 font-semibold">
+      <div className="mx-auto grid h-14 max-w-5xl grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 sm:gap-4 sm:px-4">
+        <Link href="/" className="flex items-center gap-2 justify-self-start font-semibold">
           <BrandMark className="size-6" />
           acordes
         </Link>
@@ -31,7 +31,7 @@ export async function SiteHeader() {
             </>
           )}
         </nav>
-        <div className="ml-auto flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 justify-self-end">
           {viewer ? (
             <>
               <Button variant="outline" size="sm" className="h-8 gap-1 px-2.5" nativeButton={false} render={<Link href="/songs/new" />}>
