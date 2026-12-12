@@ -102,6 +102,13 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
         <GoogleTagManager gtmId={process.env.NEXT_PUBLIC_GTM_ID} />
       )}
       <body className="min-h-dvh">
+        {/* The build keeps function names via a __name() helper that inline
+            scripts (the theme script) can't see; define it before they run. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: "window.__name=window.__name||function(f){return f};",
+          }}
+        />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
